@@ -5,5 +5,13 @@
   "display": "standalone",
   "background_color": "#0f1115",
   "theme_color": "#0f1115",
-  "description": "Persönliche Sammlung zum Auflisten und Vergleichen von Artstyles und Genres."
+  "description": "Persönliche Sammlung zum Auflisten und Vergleichen von Artstyles und Genres.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
