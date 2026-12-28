@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1115" />
+  <title>Artstyle Atlas</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Artstyle Atlas</h1>
+      <span class="subtitle" id="countLabel">0 Styles</span>
+    </div>
+    <div class="actions">
+      <button id="compareToggleBtn" class="btn btn-secondary" disabled>
+        Vergleichen (0/2)
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <div id="genreFilters" class="filter-bar"></div>
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="Style, Genre oder Tag suchen..."
+      />
+    </section>
+
+    <section id="gallery" class="gallery"></section>
+  </main>
+
+  <!-- Vergleichs-Overlay -->
+  <div id="compareModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="closeModalBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Style-Vergleich</h2>
+        <button id="closeModalBtn" class="btn btn-secondary">Schließen</button>
+      </div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
