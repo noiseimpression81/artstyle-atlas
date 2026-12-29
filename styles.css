@@ -333,6 +333,19 @@ body {
   margin-bottom: 16px;
 }
 
+.detail-modal-content {
+  padding-top: 0;
+}
+
+.detail-modal-content > .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 20px 0 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
 .compare-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

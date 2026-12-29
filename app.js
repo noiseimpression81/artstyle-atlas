@@ -557,6 +557,7 @@ els.detailDropZone?.addEventListener("drop", async (e) => {
 
 els.deleteStyleBtn?.addEventListener("click", async () => {
   if (!state.currentUser || !state.activeDetailId) return;
+  if (!window.confirm("Delete this style from the atlas? Its uploaded images will remain in Cloudinary.")) return;
   await removeArtstyle(state.activeDetailId);
   state.activeDetailId = null;
   hideModal(els.detailModal);
