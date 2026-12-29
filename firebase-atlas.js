@@ -55,7 +55,7 @@ export function logoutAtlas() {
   return signOut(auth);
 }
 
-// Live-Sync aller Artstyles (< 1s auf beiden Geräten)
+// Live-sync all art styles across devices.
 export function watchArtstyles(onData, onError) {
   const q = query(collection(db, "artstyles"), orderBy("updatedAt", "desc"));
   return onSnapshot(
@@ -143,7 +143,7 @@ export async function toWebpMax2k(file, maxEdge = 2048, quality = 0.84) {
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("WebP-Konvertierung fehlgeschlagen"))),
+      (blob) => (blob ? resolve(blob) : reject(new Error("WebP conversion failed"))),
       "image/webp",
       quality
     );
@@ -169,7 +169,7 @@ export async function uploadImagesToCloudinary(files, onProgress) {
       { method: "POST", body: formData }
     );
     if (!res.ok) {
-      throw new Error(`Cloudinary Upload fehlgeschlagen (${res.status})`);
+      throw new Error(`Cloudinary upload failed (${res.status})`);
     }
     const data = await res.json();
     uploaded.push({

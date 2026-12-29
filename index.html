@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,15 +13,15 @@
   <header class="topbar">
     <div class="brand">
       <h1>Artstyle Atlas</h1>
-      <span class="subtitle" id="countLabel">0 Styles</span>
+      <span class="subtitle" id="countLabel">0 styles</span>
     </div>
     <div class="actions">
-      <span class="subtitle" id="authStatus">Gast</span>
+      <span class="subtitle" id="authStatus">Guest</span>
       <button id="addStyleBtn" class="btn btn-primary hidden" type="button">+ Style</button>
-      <button id="loginOpenBtn" class="btn btn-secondary" type="button">Login</button>
-      <button id="logoutBtn" class="btn btn-secondary hidden" type="button">Logout</button>
+      <button id="loginOpenBtn" class="btn btn-secondary" type="button">Sign in</button>
+      <button id="logoutBtn" class="btn btn-secondary hidden" type="button">Sign out</button>
       <button id="compareToggleBtn" class="btn btn-secondary" type="button" disabled>
-        Vergleichen (0/2)
+        Compare (0/2)
       </button>
     </div>
   </header>
@@ -33,7 +33,7 @@
         id="searchInput"
         class="search-input"
         type="search"
-        placeholder="Style, Genre oder Tag suchen..."
+        placeholder="Search styles, genres, or tags..."
       />
     </section>
 
@@ -41,95 +41,95 @@
     <section id="gallery" class="gallery"></section>
   </main>
 
-  <!-- Vergleichs-Overlay -->
+  <!-- Style comparison dialog -->
   <div id="compareModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeModalBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h2>Style-Vergleich</h2>
-        <button id="closeModalBtn" class="btn btn-secondary" type="button">Schließen</button>
+        <h2>Style Comparison</h2>
+        <button id="closeModalBtn" class="btn btn-secondary" type="button">Close</button>
       </div>
       <div id="compareGrid" class="compare-grid"></div>
     </div>
   </div>
 
-  <!-- Login-Modal -->
+  <!-- Sign-in dialog -->
   <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeLoginBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h2>Login</h2>
-        <button id="closeLoginBtn" class="btn btn-secondary" type="button">Schließen</button>
+        <h2>Sign in</h2>
+        <button id="closeLoginBtn" class="btn btn-secondary" type="button">Close</button>
       </div>
       <form id="loginForm" class="stack">
-        <input name="email" type="email" placeholder="E-Mail" required />
-        <input name="password" type="password" placeholder="Passwort" required />
-        <button class="btn btn-primary" type="submit">Einloggen</button>
+        <input name="email" type="email" placeholder="Email" required />
+        <input name="password" type="password" placeholder="Password" required />
+        <button class="btn btn-primary" type="submit">Sign in</button>
       </form>
     </div>
   </div>
 
-  <!-- Neuer Style Modal -->
+  <!-- Create style dialog -->
   <div id="addStyleModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeAddBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h2>Neuer Artstyle</h2>
-        <button id="closeAddBtn" class="btn btn-secondary" type="button">Schließen</button>
+        <h2>New Art Style</h2>
+        <button id="closeAddBtn" class="btn btn-secondary" type="button">Close</button>
       </div>
 
       <form id="addStyleForm" class="stack">
-        <input name="title" type="text" placeholder="Titel (z. B. Painterly Oil)" required />
-        <input name="genre" type="text" placeholder="Genre (z. B. Concept Art)" />
-        <input name="tags" type="text" placeholder="Tags (kommagetrennt)" />
-        <button class="btn btn-primary" type="submit">Anlegen</button>
+        <input name="title" type="text" placeholder="Title (e.g. Painterly Oil)" required />
+        <input name="genre" type="text" placeholder="Genre (e.g. Concept Art)" />
+        <input name="tags" type="text" placeholder="Tags (comma-separated)" />
+        <button class="btn btn-primary" type="submit">Create</button>
       </form>
     </div>
   </div>
 
-  <!-- Style bearbeiten -->
+  <!-- Edit style dialog -->
   <div id="editStyleModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeEditBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h2>Artstyle bearbeiten</h2>
-        <button id="closeEditBtn" class="btn btn-secondary" type="button">Schließen</button>
+        <h2>Edit Art Style</h2>
+        <button id="closeEditBtn" class="btn btn-secondary" type="button">Close</button>
       </div>
       <form id="editStyleForm" class="stack">
-        <input name="title" type="text" placeholder="Titel" required />
+        <input name="title" type="text" placeholder="Title" required />
         <input name="genre" type="text" placeholder="Genre" />
-        <textarea name="notes" placeholder="Beschreibung"></textarea>
-        <input name="tags" type="text" placeholder="Tags (kommagetrennt)" />
-        <button class="btn btn-primary" type="submit">Änderungen speichern</button>
+        <textarea name="notes" placeholder="Description"></textarea>
+        <input name="tags" type="text" placeholder="Tags (comma-separated)" />
+        <button class="btn btn-primary" type="submit">Save changes</button>
       </form>
     </div>
   </div>
 
-  <!-- Detail-Overlay (Scroll-Strip + Batch-Upload) -->
+  <!-- Style details and batch upload dialog -->
   <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeDetailBackdrop"></div>
     <div class="modal-content">
       <div class="modal-header">
         <h2 id="detailTitle">Style</h2>
         <div class="actions">
-          <button id="deleteStyleBtn" class="btn btn-secondary hidden" type="button">Löschen</button>
-          <button id="closeDetailBtn" class="btn btn-secondary" type="button">Schließen</button>
+          <button id="deleteStyleBtn" class="btn btn-secondary hidden" type="button">Delete</button>
+          <button id="closeDetailBtn" class="btn btn-secondary" type="button">Close</button>
         </div>
       </div>
       <p id="detailMeta" class="subtitle"></p>
       <div id="detailStrip" class="detail-strip"></div>
       <div id="detailDropZone" class="drop-zone hidden">
-        <p>Bis zu 10 Bilder hierher ziehen oder auswählen (max. 2048px WebP)</p>
+        <p>Drop up to 10 images here or choose files (max. 2048px, WebP)</p>
         <input id="detailFileInput" type="file" accept="image/*" multiple />
       </div>
     </div>
   </div>
 
-  <!-- Lightbox -->
+  <!-- Image lightbox -->
   <div id="lightboxModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" id="closeLightboxBackdrop"></div>
     <div class="lightbox-inner">
-      <img id="lightboxImg" alt="Vollbild-Referenz" />
+      <img id="lightboxImg" alt="Full-size reference image" />
     </div>
   </div>
 

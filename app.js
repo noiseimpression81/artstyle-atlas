@@ -16,39 +16,39 @@ const STARTER_ARTSTYLES = [
     id: "painterly-oil",
     title: "Painterly Oil",
     genre: "Painterly",
-    tags: ["sichtbare Pinselstriche", "weiche Kanten", "analog"],
-    notes: "Vereinfachte Formen, starke Farbtemperaturen in den Schatten, reduzierte Details im Hintergrund.",
+    tags: ["visible brushstrokes", "soft edges", "analog"],
+    notes: "Simplified shapes, strong color temperatures in the shadows, and reduced detail in the background.",
     images: []
   },
   {
     id: "industrial-scifi",
     title: "Industrial Sci-Fi",
     genre: "Sci-Fi",
-    tags: ["minimalistisch", "mattes Metall", "dunkel"],
-    notes: "Reduzierte Geometrie, feine Beschriftungen, kontrastreiche Akzentbeleuchtung und funktionale Silhouetten.",
+    tags: ["minimalist", "matte metal", "dark"],
+    notes: "Reduced geometry, fine labels, high-contrast accent lighting, and functional silhouettes.",
     images: []
   },
   {
     id: "ink-lineart",
     title: "Organic Lineart",
     genre: "Lineart",
-    tags: ["schwarz-weiß", "variierende Strichstärke", "clean"],
-    notes: "Ruhige Flächen kombiniert mit präzisen, organischen Konturlinien und sparsamem Einsatz von Schraffuren.",
+    tags: ["black and white", "variable line weight", "clean"],
+    notes: "Quiet areas paired with precise, organic contour lines and restrained use of hatching.",
     images: []
   },
   {
     id: "cel-shaded",
     title: "Graphic Cel-Shading",
     genre: "Graphic",
-    tags: ["harte Schatten", "flache Farben", "stilisiert"],
-    notes: "Klare Tonwerttrennung in 2–3 Stufen, markante Silhouetten, ideal für lesbare Action-Kompositionen.",
+    tags: ["hard shadows", "flat colors", "stylized"],
+    notes: "Clear value separation in 2–3 steps, bold silhouettes, ideal for readable action compositions.",
     images: []
   }
 ];
 
 const state = {
   items: [],
-  activeGenre: "Alle",
+  activeGenre: "All",
   query: "",
   selectedIds: [],
   currentUser: null,
@@ -168,8 +168,8 @@ function renderCardMedia(item) {
 
 function renderFilters() {
   if (!els.genreFilters) return;
-  const genres = ["Alle", ...new Set(state.items.map((i) => i.genre).filter(Boolean))];
-  if (!genres.includes(state.activeGenre)) state.activeGenre = "Alle";
+  const genres = ["All", ...new Set(state.items.map((i) => i.genre).filter(Boolean))];
+  if (!genres.includes(state.activeGenre)) state.activeGenre = "All";
 
   els.genreFilters.innerHTML = genres
     .map(
@@ -184,7 +184,7 @@ function renderFilters() {
 function getFilteredItems() {
   const q = state.query.trim().toLowerCase();
   return state.items.filter((item) => {
-    const matchGenre = state.activeGenre === "Alle" || item.genre === state.activeGenre;
+    const matchGenre = state.activeGenre === "All" || item.genre === state.activeGenre;
     if (!matchGenre) return false;
     if (!q) return true;
     const haystack = [item.title, item.genre, item.notes, ...(item.tags || [])]
@@ -205,17 +205,17 @@ function renderGallery() {
     const canSeed = Boolean(state.currentUser) && state.items.length === 0;
     els.gallery.innerHTML = `
       <div class="empty-state">
-        <p>${canSeed ? "Firestore ist noch leer." : "Keine passenden Styles gefunden."}</p>
+        <p>${canSeed ? "Firestore is empty." : "No matching styles found."}</p>
         ${
           canSeed
-            ? `<button id="seedStarterBtn" class="btn btn-primary" type="button">4 Start-Styles anlegen</button>`
+            ? `<button id="seedStarterBtn" class="btn btn-primary" type="button">Add 4 starter styles</button>`
             : ""
         }
       </div>`;
     document.getElementById("seedStarterBtn")?.addEventListener("click", async () => {
-      setStatus("Lege Start-Styles an...");
+      setStatus("Adding starter styles...");
       await seedArtstyles(STARTER_ARTSTYLES);
-      setStatus("Start-Styles angelegt");
+      setStatus("Starter styles added");
       setTimeout(() => setStatus(""), 2500);
     });
     updateCompareButton();
@@ -239,14 +239,14 @@ function renderGallery() {
               <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
             </div>
             <p class="card-notes">${escapeHtml(item.notes || "")}</p>
-            <div class="card-meta">${imgs.length} ${imgs.length === 1 ? "Ref" : "Refs"}</div>
+            <div class="card-meta">${imgs.length} ${imgs.length === 1 ? "reference" : "references"}</div>
             <div class="tags">${tagsHtml}</div>
             <div class="card-actions">
               <button class="filter-btn open-detail-btn" type="button">Details & Upload</button>
               <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
-                ${isSelected ? "Im Vergleich" : "Vergleichen"}
+                ${isSelected ? "Selected" : "Compare"}
               </button>
-              ${state.currentUser ? `<button class="filter-btn edit-style-btn" type="button">Bearbeiten</button>` : ""}
+              ${state.currentUser ? `<button class="filter-btn edit-style-btn" type="button">Edit</button>` : ""}
             </div>
           </div>
         </article>`;
@@ -273,7 +273,7 @@ function toggleSelection(id) {
 function updateCompareButton() {
   if (!els.compareToggleBtn) return;
   const n = state.selectedIds.length;
-  els.compareToggleBtn.textContent = `Vergleichen (${n}/2)`;
+  els.compareToggleBtn.textContent = `Compare (${n}/2)`;
   els.compareToggleBtn.disabled = n < 2;
 }
 
@@ -342,7 +342,8 @@ function renderDetail(id) {
   if (els.detailTitle) els.detailTitle.textContent = item.title;
   if (els.detailMeta) {
     const tagsStr = (item.tags || []).join(", ");
-    els.detailMeta.textContent = `${item.genre || "Style"} · ${imgs.length} Refs${tagsStr ? ` · ${tagsStr}` : ""}`;
+    const referenceLabel = imgs.length === 1 ? "reference" : "references";
+    els.detailMeta.textContent = `${item.genre || "Style"} · ${imgs.length} ${referenceLabel}${tagsStr ? ` · ${tagsStr}` : ""}`;
   }
   if (els.detailStrip) {
     els.detailStrip.innerHTML = imgs.length
@@ -352,13 +353,13 @@ function renderDetail(id) {
               `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
           )
           .join("")
-      : `<p class="card-notes">${escapeHtml(item.notes || "Noch keine Referenzen hochgeladen.")}</p>`;
+      : `<p class="card-notes">${escapeHtml(item.notes || "No references uploaded yet.")}</p>`;
   }
 }
 
 async function handleBatchUpload(styleId, files) {
   if (!state.currentUser) {
-    setStatus("Bitte zuerst einloggen, um Bilder hochzuladen.");
+    setStatus("Please sign in to upload images.");
     showModal(els.loginModal);
     return;
   }
@@ -371,15 +372,15 @@ async function handleBatchUpload(styleId, files) {
 
   uploadingIds.add(styleId);
   try {
-    setStatus(`WebP & Upload (0/${validFiles.length})...`);
+    setStatus(`Converting to WebP and uploading (0/${validFiles.length})...`);
     const uploaded = await uploadImagesToCloudinary(validFiles, (done, total) => {
       setStatus(`Upload ${done}/${total}...`);
     });
     await appendStyleImages(styleId, uploaded);
-    setStatus(`${uploaded.length} Bild(er) gespeichert`);
+    setStatus(`${uploaded.length} ${uploaded.length === 1 ? "image" : "images"} saved`);
   } catch (err) {
     console.error(err);
-    setStatus("Upload fehlgeschlagen");
+    setStatus("Upload failed");
   } finally {
     uploadingIds.delete(styleId);
     setTimeout(() => setStatus(""), 3000);
@@ -451,14 +452,14 @@ els.closeLoginBackdrop?.addEventListener("click", () => hideModal(els.loginModal
 els.loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    setStatus("Logge ein...");
+    setStatus("Signing in...");
     await loginAtlas(e.target.email.value.trim(), e.target.password.value);
     e.target.reset();
     hideModal(els.loginModal);
     setStatus("");
   } catch (err) {
     console.error(err);
-    setStatus("Login fehlgeschlagen");
+    setStatus("Sign-in failed");
   }
 });
 
@@ -484,7 +485,7 @@ els.addStyleForm?.addEventListener("submit", async (e) => {
   await createArtstyle({ title, genre, tags, notes });
   e.target.reset();
   hideModal(els.addStyleModal);
-  setStatus(`"${title}" angelegt`);
+  setStatus(`"${title}" created`);
 });
 
 els.closeEditBtn?.addEventListener("click", () => {
@@ -511,14 +512,14 @@ els.editStyleForm?.addEventListener("submit", async (e) => {
     .filter(Boolean);
 
   try {
-    setStatus("Speichere Änderungen...");
+    setStatus("Saving changes...");
     await updateArtstyle(state.activeEditId, { title, genre, tags, notes });
     hideModal(els.editStyleModal);
     state.activeEditId = null;
-    setStatus(`"${title}" aktualisiert`);
+    setStatus(`"${title}" updated`);
   } catch (err) {
     console.error(err);
-    setStatus("Änderungen konnten nicht gespeichert werden");
+    setStatus("Could not save changes");
   }
 });
 
@@ -573,7 +574,7 @@ els.closeLightboxBackdrop?.addEventListener("click", () => hideModal(els.lightbo
 // Auth- & Firestore-Watcher
 watchAuth((user) => {
   state.currentUser = user;
-  if (els.authStatus) els.authStatus.textContent = user ? user.email : "Gast";
+  if (els.authStatus) els.authStatus.textContent = user ? user.email : "Guest";
   els.loginOpenBtn?.classList.toggle("hidden", Boolean(user));
   els.logoutBtn?.classList.toggle("hidden", !user);
   els.addStyleBtn?.classList.toggle("hidden", !user);
@@ -593,7 +594,7 @@ watchArtstyles(
   (err) => {
     console.error(err);
     state.hasLoadedOnce = true;
-    setStatus("Firestore-Sync fehlgeschlagen");
+    setStatus("Firestore sync failed");
   }
 );
 
