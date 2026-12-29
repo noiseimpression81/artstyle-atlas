@@ -230,7 +230,6 @@ function renderGallery() {
   els.gallery.innerHTML = filtered
     .map((item) => {
       const isSelected = state.selectedIds.includes(item.id);
-      const imgs = normalizeImages(item);
       const tagsHtml = (item.tags || [])
         .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
         .join("");
@@ -244,7 +243,6 @@ function renderGallery() {
               <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
             </div>
             <p class="card-notes">${escapeHtml(item.notes || "")}</p>
-            <div class="card-meta">${imgs.length} ${imgs.length === 1 ? "reference" : "references"}</div>
             <div class="tags">${tagsHtml}</div>
             <div class="card-actions">
               <button class="filter-btn open-detail-btn" type="button">Details & Upload</button>

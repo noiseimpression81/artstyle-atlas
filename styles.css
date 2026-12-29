@@ -366,7 +366,8 @@ body {
 .detail-strip img {
   display: block;
   width: 100%;
-  height: min(55vh, 640px);
+  height: auto;
+  max-height: 80vh;
   object-fit: contain;
   background: #12141a;
   border-radius: var(--radius);
