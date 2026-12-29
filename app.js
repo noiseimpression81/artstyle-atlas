@@ -46,12 +46,14 @@ const STARTER_ARTSTYLES = [
   }
 ];
 
+const MAX_COMPARE_IMAGES = 10;
+
 const state = {
   items: [],
   activeGenre: "All",
   activeTag: "All",
   query: "",
-  selectedIds: [],
+  selectedImages: [],
   currentUser: null,
   activeDetailId: null,
   activeEditId: null,
@@ -79,6 +81,7 @@ const els = {
   compareToggleBtn: document.getElementById("compareToggleBtn"),
   compareModal: document.getElementById("compareModal"),
   compareGrid: document.getElementById("compareGrid"),
+  clearCompareBtn: document.getElementById("clearCompareBtn"),
   closeModalBtn: document.getElementById("closeModalBtn"),
   closeModalBackdrop: document.getElementById("closeModalBackdrop"),
 
@@ -156,6 +159,17 @@ function normalizeImages(item) {
   }
   if (item.image) return [{ url: item.image }];
   return [];
+}
+
+function getImageIdentity(image) {
+  return image.publicId || image.url;
+}
+
+function getSelectedImage(styleId, imageIdentity) {
+  const item = state.items.find((style) => style.id === styleId);
+  if (!item) return null;
+  const image = normalizeImages(item).find((candidate) => getImageIdentity(candidate) === imageIdentity);
+  return image ? { item, image } : null;
 }
 
 function renderCardMedia(item) {
@@ -260,13 +274,12 @@ function renderGallery() {
 
   els.gallery.innerHTML = filtered
     .map((item) => {
-      const isSelected = state.selectedIds.includes(item.id);
       const tagsHtml = (item.tags || [])
         .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
         .join("");
 
       return `
-        <article class="card ${isSelected ? "selected" : ""}" data-id="${escapeHtml(item.id)}">
+        <article class="card" data-id="${escapeHtml(item.id)}">
           ${renderCardMedia(item)}
           <div class="card-body">
             <div class="card-header">
@@ -275,12 +288,11 @@ function renderGallery() {
             </div>
             <p class="card-notes">${escapeHtml(item.notes || "")}</p>
             <div class="tags">${tagsHtml}</div>
-            <div class="card-actions">
-              <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
-                ${isSelected ? "Selected" : "Compare"}
-              </button>
-              ${isAuthenticatedUser(state.currentUser) ? `<button class="filter-btn edit-style-btn" type="button">Edit</button>` : ""}
-            </div>
+            ${
+              isAuthenticatedUser(state.currentUser)
+                ? `<div class="card-actions"><button class="filter-btn edit-style-btn" type="button">Edit</button></div>`
+                : ""
+            }
           </div>
         </article>`;
     })
@@ -289,61 +301,62 @@ function renderGallery() {
   updateCompareButton();
 }
 
-function toggleSelection(id) {
-  const idx = state.selectedIds.indexOf(id);
+function toggleImageSelection(styleId, imageIdentity) {
+  const key = `${styleId}::${imageIdentity}`;
+  const idx = state.selectedImages.findIndex((selection) => selection.key === key);
   if (idx >= 0) {
-    state.selectedIds.splice(idx, 1);
-  } else if (state.selectedIds.length < 2) {
-    state.selectedIds.push(id);
+    state.selectedImages.splice(idx, 1);
+  } else if (state.selectedImages.length < MAX_COMPARE_IMAGES) {
+    state.selectedImages.push({ key, styleId, imageIdentity });
   } else {
-    state.selectedIds.shift();
-    state.selectedIds.push(id);
+    setStatus(`You can select up to ${MAX_COMPARE_IMAGES} images.`);
+    return;
   }
   updateCompareButton();
-  renderGallery();
+  if (state.activeDetailId === styleId) renderDetail(styleId);
 }
 
 function updateCompareButton() {
   if (!els.compareToggleBtn) return;
-  const n = state.selectedIds.length;
-  els.compareToggleBtn.textContent = `Compare (${n}/2)`;
-  els.compareToggleBtn.disabled = n < 2;
+  const n = state.selectedImages.length;
+  els.compareToggleBtn.textContent = `Compare (${n}/${MAX_COMPARE_IMAGES})`;
+  els.compareToggleBtn.disabled = n === 0;
+  if (els.clearCompareBtn) els.clearCompareBtn.disabled = n === 0;
+}
+
+function renderCompareModal() {
+  if (!els.compareGrid) return;
+  const selected = state.selectedImages
+    .map((selection) => {
+      const result = getSelectedImage(selection.styleId, selection.imageIdentity);
+      return result ? { ...result, key: selection.key } : null;
+    })
+    .filter(Boolean);
+
+  els.compareGrid.innerHTML = selected.length
+    ? selected
+        .map(
+          ({ item, image, key }) => `
+        <article class="selected-reference">
+          <div class="selected-reference-header">
+            <h3>${escapeHtml(item.title)}</h3>
+            <button class="btn btn-secondary" type="button" data-remove-reference="${escapeHtml(key)}">Remove</button>
+          </div>
+          <img
+            class="selected-reference-image"
+            src="${escapeHtml(image.url)}"
+            alt="${escapeHtml(item.title)}"
+            data-full="${escapeHtml(image.url)}"
+          />
+        </article>`
+        )
+        .join("")
+    : `<p class="empty-state">No images selected.</p>`;
 }
 
 function openCompareModal() {
-  if (!els.compareGrid) return;
-  const selected = state.selectedIds
-    .map((id) => state.items.find((i) => i.id === id))
-    .filter(Boolean);
-
-  els.compareGrid.innerHTML = selected
-    .map((item) => {
-      const imgs = normalizeImages(item);
-      return `
-        <div class="card" style="cursor: default;">
-          ${renderCardMedia(item)}
-          <div class="card-body">
-            <div class="card-header">
-              <h3 class="card-title">${escapeHtml(item.title)}</h3>
-              <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
-            </div>
-            <p class="card-notes">${escapeHtml(item.notes || "")}</p>
-            <div class="detail-strip">
-              ${imgs
-                .map(
-                  (img) =>
-                    `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
-                )
-                .join("")}
-            </div>
-            <div class="tags">
-              ${(item.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
-            </div>
-          </div>
-        </div>`;
-    })
-    .join("");
-
+  if (!state.selectedImages.length) return;
+  renderCompareModal();
   showModal(els.compareModal);
 }
 
@@ -378,10 +391,23 @@ function renderDetail(id) {
   if (els.detailStrip) {
     els.detailStrip.innerHTML = imgs.length
       ? imgs
-          .map(
-            (img) =>
-              `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
-          )
+          .map((img) => {
+            const imageIdentity = getImageIdentity(img);
+            const key = `${item.id}::${imageIdentity}`;
+            const isSelected = state.selectedImages.some((selection) => selection.key === key);
+            const atLimit = state.selectedImages.length >= MAX_COMPARE_IMAGES;
+            return `
+              <div class="detail-reference">
+                <img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />
+                <button
+                  class="btn btn-secondary reference-select-btn"
+                  type="button"
+                  data-select-reference="${escapeHtml(imageIdentity)}"
+                  aria-pressed="${isSelected}"
+                  ${!isSelected && atLimit ? "disabled" : ""}
+                >${isSelected ? "Selected" : "Select for compare"}</button>
+              </div>`;
+          })
           .join("")
       : `<p class="card-notes">No references uploaded yet.</p>`;
   }
@@ -459,11 +485,24 @@ els.gallery?.addEventListener("click", (e) => {
     openEdit(id);
     return;
   }
-  if (e.target.closest(".compare-select-btn")) {
-    toggleSelection(id);
-    return;
-  }
   openDetail(id);
+});
+
+els.detailStrip?.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-select-reference]");
+  if (!button || !state.activeDetailId) return;
+  toggleImageSelection(state.activeDetailId, button.dataset.selectReference);
+});
+
+els.compareGrid?.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-remove-reference]");
+  if (!button) return;
+  state.selectedImages = state.selectedImages.filter(
+    (selection) => selection.key !== button.dataset.removeReference
+  );
+  updateCompareButton();
+  renderCompareModal();
+  if (state.activeDetailId) renderDetail(state.activeDetailId);
 });
 
 els.gallery?.addEventListener("dragover", (e) => {
@@ -487,6 +526,12 @@ els.gallery?.addEventListener("drop", async (e) => {
 });
 
 els.compareToggleBtn?.addEventListener("click", openCompareModal);
+els.clearCompareBtn?.addEventListener("click", () => {
+  state.selectedImages = [];
+  updateCompareButton();
+  renderCompareModal();
+  if (state.activeDetailId) renderDetail(state.activeDetailId);
+});
 els.closeModalBtn?.addEventListener("click", () => hideModal(els.compareModal));
 els.closeModalBackdrop?.addEventListener("click", () => hideModal(els.compareModal));
 
@@ -633,11 +678,16 @@ watchAuth((user) => {
 watchArtstyles(
   (items) => {
     state.items = items;
+    state.selectedImages = state.selectedImages.filter((selection) => {
+      const item = state.items.find((style) => style.id === selection.styleId);
+      return item && normalizeImages(item).some((img) => getImageIdentity(img) === selection.imageIdentity);
+    });
     state.hasLoadedOnce = true;
     renderFilters();
     renderTagFilters();
     renderGallery();
     if (state.activeDetailId) renderDetail(state.activeDetailId);
+    if (!els.compareModal?.classList.contains("hidden")) renderCompareModal();
   },
   (err) => {
     console.error(err);
