@@ -63,10 +63,8 @@ const els = {
   gallery: document.getElementById("gallery"),
   genreFilters: document.getElementById("genreFilters"),
   searchInput: document.getElementById("searchInput"),
-  countLabel: document.getElementById("countLabel"),
   statusBar: document.getElementById("statusBar"),
 
-  authStatus: document.getElementById("authStatus"),
   loginOpenBtn: document.getElementById("loginOpenBtn"),
   logoutBtn: document.getElementById("logoutBtn"),
   addStyleBtn: document.getElementById("addStyleBtn"),
@@ -202,9 +200,6 @@ function getFilteredItems() {
 function renderGallery() {
   if (!els.gallery) return;
   const filtered = getFilteredItems();
-  if (els.countLabel) {
-    els.countLabel.textContent = `${filtered.length} ${filtered.length === 1 ? "Style" : "Styles"}`;
-  }
 
   if (!filtered.length && state.hasLoadedOnce) {
     const canSeed = isAuthenticatedUser(state.currentUser) && state.items.length === 0;
@@ -572,7 +567,6 @@ els.closeLightboxBtn?.addEventListener("click", () => hideModal(els.lightboxModa
 watchAuth((user) => {
   state.currentUser = user;
   const signedIn = isAuthenticatedUser(user);
-  if (els.authStatus) els.authStatus.textContent = signedIn ? user.email : "Guest";
   els.loginOpenBtn?.classList.toggle("hidden", signedIn);
   els.logoutBtn?.classList.toggle("hidden", !user);
   els.addStyleBtn?.classList.toggle("hidden", !signedIn);
