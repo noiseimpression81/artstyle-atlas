@@ -1,9 +1,9 @@
-const CACHE_NAME = "artstyle-atlas-v9";
+const CACHE_NAME = "artstyle-atlas-v10";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=9",
-  "./app.js?v=7",
+  "./styles.css?v=10",
+  "./app.js?v=10",
   "./firebase-atlas.js",
   "./data.js",
   "./manifest.json",
@@ -12,7 +12,11 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(
+        ASSETS.map((asset) => new Request(new URL(asset, self.registration.scope), { cache: "reload" }))
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -37,7 +41,9 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, {
+      cache: new URL(event.request.url).origin === self.location.origin ? "no-store" : "default"
+    })
       .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
