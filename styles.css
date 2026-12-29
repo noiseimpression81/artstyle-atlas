@@ -30,8 +30,10 @@ body {
   top: 0;
   z-index: 10;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 24px;
   background: rgba(15, 17, 21, 0.9);
   backdrop-filter: blur(8px);
@@ -40,8 +42,25 @@ body {
 
 .brand {
   display: flex;
+  flex: 0 1 auto;
   align-items: baseline;
   gap: 12px;
+}
+
+.brand h1 {
+  white-space: nowrap;
+}
+
+.topbar .actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar .btn {
+  white-space: nowrap;
 }
 
 .brand h1 {
@@ -443,12 +462,55 @@ body {
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 12px 16px;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .brand h1 {
+    font-size: 0.95rem;
+  }
+  .topbar .actions {
+    gap: 6px;
+  }
+  .topbar .btn {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+  .search-open-btn {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
   }
   .container {
     padding: 16px;
   }
   .compare-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    gap: 4px;
+    padding: 8px;
+  }
+  .brand h1 {
+    font-size: 0.82rem;
+  }
+  .topbar .actions {
+    gap: 3px;
+  }
+  .topbar .btn {
+    padding: 5px 5px;
+    font-size: 0.68rem;
+  }
+  .search-open-btn {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+  }
+  .search-open-btn svg {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
   }
 }
