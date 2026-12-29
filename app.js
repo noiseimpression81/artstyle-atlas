@@ -418,7 +418,7 @@ els.gallery?.addEventListener("click", (e) => {
     openDetail(id);
     return;
   }
-  toggleSelection(id);
+  openDetail(id);
 });
 
 els.gallery?.addEventListener("dragover", (e) => {
