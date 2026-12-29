@@ -403,18 +403,20 @@ function renderDetail(id) {
             return `
               <div class="detail-reference ${isSelected ? "selected" : ""}">
                 <img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />
-                <button
-                  class="btn btn-secondary reference-select-btn"
-                  type="button"
-                  data-select-reference="${escapeHtml(imageIdentity)}"
-                  aria-pressed="${isSelected}"
-                  ${!isSelected && atLimit ? "disabled" : ""}
-                >${isSelected ? "Selected" : "Select for compare"}</button>
-                ${
-                  isAuthenticatedUser(state.currentUser)
-                    ? `<button class="btn btn-secondary reference-remove-btn" type="button" data-remove-style-image="${escapeHtml(imageIdentity)}">Remove from folder</button>`
-                    : ""
-                }
+                <div class="detail-reference-actions">
+                  <button
+                    class="btn btn-secondary reference-select-btn"
+                    type="button"
+                    data-select-reference="${escapeHtml(imageIdentity)}"
+                    aria-pressed="${isSelected}"
+                    ${!isSelected && atLimit ? "disabled" : ""}
+                  >${isSelected ? "Selected" : "Select for compare"}</button>
+                  ${
+                    isAuthenticatedUser(state.currentUser)
+                      ? `<button class="btn btn-secondary reference-remove-btn" type="button" data-remove-style-image="${escapeHtml(imageIdentity)}">Remove from folder</button>`
+                      : ""
+                  }
+                </div>
               </div>`;
           })
           .join("")
