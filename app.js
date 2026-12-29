@@ -49,6 +49,7 @@ const STARTER_ARTSTYLES = [
 const state = {
   items: [],
   activeGenre: "All",
+  activeTag: "All",
   query: "",
   selectedIds: [],
   currentUser: null,
@@ -62,6 +63,7 @@ const uploadingIds = new Set();
 const els = {
   gallery: document.getElementById("gallery"),
   genreFilters: document.getElementById("genreFilters"),
+  tagFilters: document.getElementById("tagFilters"),
   searchInput: document.getElementById("searchInput"),
   statusBar: document.getElementById("statusBar"),
 
@@ -184,11 +186,27 @@ function renderFilters() {
     .join("");
 }
 
+function renderTagFilters() {
+  if (!els.tagFilters) return;
+  const filters = ["All", "Traditional", "Digital"];
+  els.tagFilters.innerHTML = filters
+    .map(
+      (tag) => `
+      <button class="filter-btn ${state.activeTag === tag ? "active" : ""}" data-tag="${tag.toLowerCase()}" type="button">
+        ${tag}
+      </button>`
+    )
+    .join("");
+}
+
 function getFilteredItems() {
   const q = state.query.trim().toLowerCase();
   return state.items.filter((item) => {
     const matchGenre = state.activeGenre === "All" || item.genre === state.activeGenre;
-    if (!matchGenre) return false;
+    const matchTag =
+      state.activeTag === "All" ||
+      (item.tags || []).some((tag) => String(tag).toLowerCase().includes(state.activeTag.toLowerCase()));
+    if (!matchGenre || !matchTag) return false;
     if (!q) return true;
     const haystack = [item.title, item.genre, item.notes, ...(item.tags || [])]
       .join(" ")
@@ -390,6 +408,14 @@ els.genreFilters?.addEventListener("click", (e) => {
   renderGallery();
 });
 
+els.tagFilters?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-tag]");
+  if (!btn) return;
+  state.activeTag = btn.dataset.tag === "all" ? "All" : btn.textContent.trim();
+  renderTagFilters();
+  renderGallery();
+});
+
 els.searchInput?.addEventListener("input", (e) => {
   state.query = e.target.value;
   renderGallery();
@@ -580,6 +606,7 @@ watchArtstyles(
     state.items = items;
     state.hasLoadedOnce = true;
     renderFilters();
+    renderTagFilters();
     renderGallery();
     if (state.activeDetailId) renderDetail(state.activeDetailId);
   },
@@ -601,5 +628,6 @@ if ("serviceWorker" in navigator) {
 }
 
 renderFilters();
+renderTagFilters();
 renderGallery();
 updateCompareButton();
