@@ -4,8 +4,10 @@ const ASSETS = [
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./firebase-atlas.js",
   "./data.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon.svg"
 ];
 
 self.addEventListener("install", (event) => {

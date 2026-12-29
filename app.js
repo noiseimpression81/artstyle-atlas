@@ -325,10 +325,11 @@ function openEdit(id) {
   if (!item || !els.editStyleForm) return;
 
   state.activeEditId = id;
-  els.editStyleForm.title.value = item.title || "";
-  els.editStyleForm.genre.value = item.genre || "";
-  els.editStyleForm.notes.value = item.notes || "";
-  els.editStyleForm.tags.value = (item.tags || []).join(", ");
+  const fields = els.editStyleForm.elements;
+  fields.namedItem("title").value = item.title || "";
+  fields.namedItem("genre").value = item.genre || "";
+  fields.namedItem("notes").value = item.notes || "";
+  fields.namedItem("tags").value = (item.tags || []).join(", ");
   showModal(els.editStyleModal);
 }
 
@@ -469,10 +470,11 @@ els.closeAddBackdrop?.addEventListener("click", () => hideModal(els.addStyleModa
 els.addStyleForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.currentUser) return;
-  const title = e.target.title.value.trim();
-  const genre = e.target.genre.value.trim();
-  const notes = e.target.notes?.value.trim() || "";
-  const tags = (e.target.tags?.value || "")
+  const fields = e.currentTarget.elements;
+  const title = fields.namedItem("title").value.trim();
+  const genre = fields.namedItem("genre").value.trim();
+  const notes = fields.namedItem("notes")?.value.trim() || "";
+  const tags = (fields.namedItem("tags")?.value || "")
     .split(",")
     .map((t) => t.trim())
     .filter(Boolean);
@@ -497,11 +499,12 @@ els.editStyleForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!state.currentUser || !state.activeEditId) return;
 
-  const title = e.target.title.value.trim();
+  const fields = e.currentTarget.elements;
+  const title = fields.namedItem("title").value.trim();
   if (!title) return;
-  const genre = e.target.genre.value.trim();
-  const notes = e.target.notes.value.trim();
-  const tags = e.target.tags.value
+  const genre = fields.namedItem("genre").value.trim();
+  const notes = fields.namedItem("notes").value.trim();
+  const tags = fields.namedItem("tags").value
     .split(",")
     .map((tag) => tag.trim())
     .filter(Boolean);
