@@ -81,6 +81,7 @@
       <form id="addStyleForm" class="stack">
         <input name="title" type="text" placeholder="Title (e.g. Painterly Oil)" required />
         <input name="genre" type="text" placeholder="Genre (e.g. Concept Art)" />
+        <textarea name="notes" placeholder="Description"></textarea>
         <input name="tags" type="text" placeholder="Tags (comma-separated)" />
         <button class="btn btn-primary" type="submit">Create</button>
       </form>
@@ -116,7 +117,7 @@
           <button id="closeDetailBtn" class="btn btn-secondary" type="button">Close</button>
         </div>
       </div>
-      <p id="detailMeta" class="subtitle"></p>
+      <p id="detailMeta" class="subtitle detail-description"></p>
       <div id="detailStrip" class="detail-strip"></div>
       <div id="detailDropZone" class="drop-zone hidden">
         <p>Drop up to 10 images here or choose files (max. 2048px, WebP)</p>

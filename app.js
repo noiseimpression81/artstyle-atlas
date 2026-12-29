@@ -340,11 +340,7 @@ function renderDetail(id) {
   const imgs = normalizeImages(item);
 
   if (els.detailTitle) els.detailTitle.textContent = item.title;
-  if (els.detailMeta) {
-    const tagsStr = (item.tags || []).join(", ");
-    const referenceLabel = imgs.length === 1 ? "reference" : "references";
-    els.detailMeta.textContent = `${item.genre || "Style"} · ${imgs.length} ${referenceLabel}${tagsStr ? ` · ${tagsStr}` : ""}`;
-  }
+  if (els.detailMeta) els.detailMeta.textContent = item.notes || "";
   if (els.detailStrip) {
     els.detailStrip.innerHTML = imgs.length
       ? imgs
@@ -353,7 +349,7 @@ function renderDetail(id) {
               `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
           )
           .join("")
-      : `<p class="card-notes">${escapeHtml(item.notes || "No references uploaded yet.")}</p>`;
+      : `<p class="card-notes">No references uploaded yet.</p>`;
   }
 }
 
