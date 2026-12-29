@@ -207,7 +207,7 @@ function renderGallery() {
   }
 
   if (!filtered.length && state.hasLoadedOnce) {
-    const canSeed = Boolean(state.currentUser) && state.items.length === 0;
+    const canSeed = isAuthenticatedUser(state.currentUser) && state.items.length === 0;
     els.gallery.innerHTML = `
       <div class="empty-state">
         <p>${canSeed ? "Firestore is empty." : "No matching styles found."}</p>
@@ -251,7 +251,7 @@ function renderGallery() {
               <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
                 ${isSelected ? "Selected" : "Compare"}
               </button>
-              ${state.currentUser ? `<button class="filter-btn edit-style-btn" type="button">Edit</button>` : ""}
+              ${isAuthenticatedUser(state.currentUser) ? `<button class="filter-btn edit-style-btn" type="button">Edit</button>` : ""}
             </div>
           </div>
         </article>`;
@@ -327,7 +327,7 @@ function openDetail(id) {
 }
 
 function openEdit(id) {
-  if (!state.currentUser) return;
+  if (!isAuthenticatedUser(state.currentUser)) return;
   const item = state.items.find((style) => style.id === id);
   if (!item || !els.editStyleForm) return;
 
@@ -360,7 +360,7 @@ function renderDetail(id) {
 }
 
 async function handleBatchUpload(styleId, files) {
-  if (!state.currentUser) {
+  if (!isAuthenticatedUser(state.currentUser)) {
     setStatus("Please sign in to upload images.");
     showModal(els.loginModal);
     return;
@@ -424,7 +424,7 @@ els.gallery?.addEventListener("click", (e) => {
 });
 
 els.gallery?.addEventListener("dragover", (e) => {
-  if (!state.currentUser) return;
+  if (!isAuthenticatedUser(state.currentUser)) return;
   const card = e.target.closest("[data-id]");
   if (!card) return;
   e.preventDefault();
@@ -473,7 +473,7 @@ els.closeAddBackdrop?.addEventListener("click", () => hideModal(els.addStyleModa
 
 els.addStyleForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!state.currentUser) return;
+  if (!isAuthenticatedUser(state.currentUser)) return;
   const fields = e.currentTarget.elements;
   const title = fields.namedItem("title").value.trim();
   const genre = fields.namedItem("genre").value.trim();
@@ -501,7 +501,7 @@ els.closeEditBackdrop?.addEventListener("click", () => {
 
 els.editStyleForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!state.currentUser || !state.activeEditId) return;
+  if (!isAuthenticatedUser(state.currentUser) || !state.activeEditId) return;
 
   const fields = e.currentTarget.elements;
   const title = fields.namedItem("title").value.trim();
@@ -541,7 +541,7 @@ els.detailFileInput?.addEventListener("change", async (e) => {
 });
 
 els.detailDropZone?.addEventListener("dragover", (e) => {
-  if (!state.currentUser) return;
+  if (!isAuthenticatedUser(state.currentUser)) return;
   e.preventDefault();
   els.detailDropZone.classList.add("drag-over");
 });
@@ -578,12 +578,13 @@ els.closeLightboxBtn?.addEventListener("click", () => hideModal(els.lightboxModa
 // Auth- & Firestore-Watcher
 watchAuth((user) => {
   state.currentUser = user;
-  if (els.authStatus) els.authStatus.textContent = user ? user.email : "Guest";
-  els.loginOpenBtn?.classList.toggle("hidden", Boolean(user));
+  const signedIn = isAuthenticatedUser(user);
+  if (els.authStatus) els.authStatus.textContent = signedIn ? user.email : "Guest";
+  els.loginOpenBtn?.classList.toggle("hidden", signedIn);
   els.logoutBtn?.classList.toggle("hidden", !user);
-  els.addStyleBtn?.classList.toggle("hidden", !user);
-  els.detailDropZone?.classList.toggle("hidden", !user);
-  els.deleteStyleBtn?.classList.toggle("hidden", !isAuthenticatedUser(user));
+  els.addStyleBtn?.classList.toggle("hidden", !signedIn);
+  els.detailDropZone?.classList.toggle("hidden", !signedIn);
+  els.deleteStyleBtn?.classList.toggle("hidden", !signedIn);
   renderGallery();
 });
 

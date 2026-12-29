@@ -314,8 +314,8 @@ body {
   padding: 20px;
 }
 
-.modal.hidden {
-  display: none;
+.hidden {
+  display: none !important;
 }
 
 .modal-backdrop {
