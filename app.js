@@ -153,7 +153,8 @@ function renderCardMedia(item) {
   if (!imgs.length) {
     return `<img class="card-image" src="${makePlaceholder(item.title, item.genre)}" alt="${escapeHtml(item.title)}" loading="lazy" />`;
   }
-  const thumbs = imgs.slice(0, 4);
+  const previewCount = imgs.length === 1 ? 1 : imgs.length >= 4 ? 4 : 2;
+  const thumbs = imgs.slice(0, previewCount);
   return `
     <div class="card-thumbs count-${thumbs.length}">
       ${thumbs
