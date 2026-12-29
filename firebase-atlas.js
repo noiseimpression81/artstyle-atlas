@@ -32,7 +32,7 @@ const firebaseConfig = {
 
 const CLOUDINARY = {
   cloudName: "ioycprwv",
-  uploadPreset: "DEIN_UNSIGNED_PRESET", // <-- hier deinen Preset-Namen eintragen
+  uploadPreset: "artstyle-upload", // <-- hier deinen Preset-Namen eintragen
   folder: "pictures"
 };
 
