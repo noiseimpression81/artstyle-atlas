@@ -1,0 +1,148 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth,
+  setPersistence,
+  browserLocalPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  arrayUnion,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAZ14IONkR9RqEOSGedhQyR0FFf6Sfr_84",
+  authDomain: "artstyles-c6b30.firebaseapp.com",
+  projectId: "artstyles-c6b30",
+  storageBucket: "artstyles-c6b30.firebasestorage.app",
+  messagingSenderId: "593068631745",
+  appId: "1:593068631745:web:dde87879a6758e96325640"
+};
+
+const CLOUDINARY = {
+  cloudName: "ioycprwv",
+  uploadPreset: "DEIN_UNSIGNED_PRESET", // <-- hier deinen Preset-Namen eintragen
+  folder: "pictures"
+};
+
+const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+// Session dauerhaft auf Windows 11 & Android halten
+await setPersistence(auth, browserLocalPersistence);
+
+export function watchAuth(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
+export function loginAtlas(email, password) {
+  return signInWithEmailAndPassword(auth, email, password);
+}
+
+export function logoutAtlas() {
+  return signOut(auth);
+}
+
+// Live-Sync aller Artstyles (< 1s auf beiden Geräten)
+export function watchArtstyles(onData, onError) {
+  const q = query(collection(db, "artstyles"), orderBy("updatedAt", "desc"));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onData(items);
+    },
+    onError
+  );
+}
+
+export async function createArtstyle({ title, genre = "", tags = [] }) {
+  return addDoc(collection(db, "artstyles"), {
+    title: title.trim(),
+    genre: genre.trim(),
+    tags,
+    images: [],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function appendStyleImages(styleId, newImages) {
+  const ref = doc(db, "artstyles", styleId);
+  await updateDoc(ref, {
+    images: arrayUnion(...newImages),
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function removeArtstyle(styleId) {
+  return deleteDoc(doc(db, "artstyles", styleId));
+}
+
+// Client-seitiger Resize auf max. 2048px + WebP-Kompression
+export async function toWebpMax2k(file, maxEdge = 2048, quality = 0.84) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("WebP-Konvertierung fehlgeschlagen"))),
+      "image/webp",
+      quality
+    );
+  });
+}
+
+// Batch-Upload zu Cloudinary (ohne Git-Commit)
+export async function uploadImagesToCloudinary(files, onProgress) {
+  const cappedFiles = Array.from(files).slice(0, 10);
+  const uploaded = [];
+
+  for (let i = 0; i < cappedFiles.length; i++) {
+    const webpBlob = await toWebpMax2k(cappedFiles[i]);
+    const formData = new FormData();
+    formData.append("file", webpBlob, `ref_${Date.now()}_${i}.webp`);
+    formData.append("upload_preset", CLOUDINARY.uploadPreset);
+    formData.append("folder", CLOUDINARY.folder);
+
+    const res = await fetch(
+      `https://api.cloudinary.com/v1_1/${CLOUDINARY.cloudName}/image/upload`,
+      { method: "POST", body: formData }
+    );
+    if (!res.ok) {
+      throw new Error(`Cloudinary Upload fehlgeschlagen (${res.status})`);
+    }
+    const data = await res.json();
+    uploaded.push({
+      url: data.secure_url,
+      publicId: data.public_id,
+      width: data.width,
+      height: data.height
+    });
+
+    onProgress?.(i + 1, cappedFiles.length);
+  }
+
+  return uploaded;
+}

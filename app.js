@@ -1,53 +1,176 @@
+import {
+  watchAuth,
+  loginAtlas,
+  logoutAtlas,
+  watchArtstyles,
+  createArtstyle,
+  seedArtstyles,
+  appendStyleImages,
+  removeArtstyle,
+  uploadImagesToCloudinary
+} from "./firebase-atlas.js";
+
+const STARTER_ARTSTYLES = [
+  {
+    id: "painterly-oil",
+    title: "Painterly Oil",
+    genre: "Painterly",
+    tags: ["sichtbare Pinselstriche", "weiche Kanten", "analog"],
+    notes: "Vereinfachte Formen, starke Farbtemperaturen in den Schatten, reduzierte Details im Hintergrund.",
+    images: []
+  },
+  {
+    id: "industrial-scifi",
+    title: "Industrial Sci-Fi",
+    genre: "Sci-Fi",
+    tags: ["minimalistisch", "mattes Metall", "dunkel"],
+    notes: "Reduzierte Geometrie, feine Beschriftungen, kontrastreiche Akzentbeleuchtung und funktionale Silhouetten.",
+    images: []
+  },
+  {
+    id: "ink-lineart",
+    title: "Organic Lineart",
+    genre: "Lineart",
+    tags: ["schwarz-weiß", "variierende Strichstärke", "clean"],
+    notes: "Ruhige Flächen kombiniert mit präzisen, organischen Konturlinien und sparsamem Einsatz von Schraffuren.",
+    images: []
+  },
+  {
+    id: "cel-shaded",
+    title: "Graphic Cel-Shading",
+    genre: "Graphic",
+    tags: ["harte Schatten", "flache Farben", "stilisiert"],
+    notes: "Klare Tonwerttrennung in 2–3 Stufen, markante Silhouetten, ideal für lesbare Action-Kompositionen.",
+    images: []
+  }
+];
+
 const state = {
-  items: window.ARTSTYLES || [],
+  items: [],
   activeGenre: "Alle",
   query: "",
-  selectedIds: []
+  selectedIds: [],
+  currentUser: null,
+  activeDetailId: null,
+  hasLoadedOnce: false
 };
 
-const galleryEl = document.getElementById("gallery");
-const genreFiltersEl = document.getElementById("genreFilters");
-const searchInputEl = document.getElementById("searchInput");
-const countLabelEl = document.getElementById("countLabel");
-const compareToggleBtn = document.getElementById("compareToggleBtn");
-const compareModal = document.getElementById("compareModal");
-const compareGrid = document.getElementById("compareGrid");
-const closeModalBtn = document.getElementById("closeModalBtn");
-const closeModalBackdrop = document.getElementById("closeModalBackdrop");
+const uploadingIds = new Set();
+
+const els = {
+  gallery: document.getElementById("gallery"),
+  genreFilters: document.getElementById("genreFilters"),
+  searchInput: document.getElementById("searchInput"),
+  countLabel: document.getElementById("countLabel"),
+  statusBar: document.getElementById("statusBar"),
+
+  authStatus: document.getElementById("authStatus"),
+  loginOpenBtn: document.getElementById("loginOpenBtn"),
+  logoutBtn: document.getElementById("logoutBtn"),
+  addStyleBtn: document.getElementById("addStyleBtn"),
+
+  compareToggleBtn: document.getElementById("compareToggleBtn"),
+  compareModal: document.getElementById("compareModal"),
+  compareGrid: document.getElementById("compareGrid"),
+  closeModalBtn: document.getElementById("closeModalBtn"),
+  closeModalBackdrop: document.getElementById("closeModalBackdrop"),
+
+  loginModal: document.getElementById("loginModal"),
+  loginForm: document.getElementById("loginForm"),
+  closeLoginBtn: document.getElementById("closeLoginBtn"),
+  closeLoginBackdrop: document.getElementById("closeLoginBackdrop"),
+
+  addStyleModal: document.getElementById("addStyleModal"),
+  addStyleForm: document.getElementById("addStyleForm"),
+  closeAddBtn: document.getElementById("closeAddBtn"),
+  closeAddBackdrop: document.getElementById("closeAddBackdrop"),
+
+  detailModal: document.getElementById("detailModal"),
+  detailTitle: document.getElementById("detailTitle"),
+  detailMeta: document.getElementById("detailMeta"),
+  detailStrip: document.getElementById("detailStrip"),
+  detailDropZone: document.getElementById("detailDropZone"),
+  detailFileInput: document.getElementById("detailFileInput"),
+  deleteStyleBtn: document.getElementById("deleteStyleBtn"),
+  closeDetailBtn: document.getElementById("closeDetailBtn"),
+  closeDetailBackdrop: document.getElementById("closeDetailBackdrop"),
+
+  lightboxModal: document.getElementById("lightboxModal"),
+  lightboxImg: document.getElementById("lightboxImg"),
+  closeLightboxBackdrop: document.getElementById("closeLightboxBackdrop")
+};
+
+function setStatus(msg) {
+  if (els.statusBar) els.statusBar.textContent = msg;
+}
+
+function showModal(el) {
+  el?.classList.remove("hidden");
+}
+
+function hideModal(el) {
+  el?.classList.add("hidden");
+}
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """);
+}
 
 function makePlaceholder(title, genre) {
+  const safeTitle = escapeHtml(title || "Style");
+  const safeGenre = escapeHtml((genre || "Reference").toUpperCase());
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
       <rect width="640" height="400" fill="#141820"/>
       <rect x="24" y="24" width="592" height="352" fill="none" stroke="#2a2f3a" stroke-width="2"/>
-      <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="#eceff4" font-family="sans-serif" font-size="28" font-weight="600">${title}</text>
-      <text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="#9aa3b2" font-family="sans-serif" font-size="16" letter-spacing="2">${genre.toUpperCase()}</text>
+      <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" fill="#eceff4" font-family="sans-serif" font-size="28" font-weight="600">${safeTitle}</text>
+      <text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="#9aa3b2" font-family="sans-serif" font-size="16" letter-spacing="2">${safeGenre}</text>
     </svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-function getImageSrc(item) {
-  return item.image ? item.image : makePlaceholder(item.title, item.genre);
+function normalizeImages(item) {
+  if (Array.isArray(item.images) && item.images.length) {
+    return item.images.map((img) => (typeof img === "string" ? { url: img } : img));
+  }
+  if (item.image) return [{ url: item.image }];
+  return [];
+}
+
+function renderCardMedia(item) {
+  const imgs = normalizeImages(item);
+  if (!imgs.length) {
+    return `<img class="card-image" src="${makePlaceholder(item.title, item.genre)}" alt="${escapeHtml(item.title)}" loading="lazy" />`;
+  }
+  const thumbs = imgs.slice(0, 4);
+  return `
+    <div class="card-thumbs count-${thumbs.length}">
+      ${thumbs
+        .map(
+          (img) =>
+            `<img class="card-image" src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+        )
+        .join("")}
+    </div>`;
 }
 
 function renderFilters() {
-  const genres = ["Alle", ...new Set(state.items.map((i) => i.genre))];
-  genreFiltersEl.innerHTML = genres
+  if (!els.genreFilters) return;
+  const genres = ["Alle", ...new Set(state.items.map((i) => i.genre).filter(Boolean))];
+  if (!genres.includes(state.activeGenre)) state.activeGenre = "Alle";
+
+  els.genreFilters.innerHTML = genres
     .map(
       (g) => `
-      <button class="filter-btn ${state.activeGenre === g ? "active" : ""}" data-genre="${g}">
-        ${g}
+      <button class="filter-btn ${state.activeGenre === g ? "active" : ""}" data-genre="${escapeHtml(g)}" type="button">
+        ${escapeHtml(g)}
       </button>`
     )
     .join("");
-
-  genreFiltersEl.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.activeGenre = btn.dataset.genre;
-      renderFilters();
-      renderGallery();
-    });
-  });
 }
 
 function getFilteredItems() {
@@ -64,34 +187,64 @@ function getFilteredItems() {
 }
 
 function renderGallery() {
+  if (!els.gallery) return;
   const filtered = getFilteredItems();
-  countLabelEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Style" : "Styles"}`;
+  if (els.countLabel) {
+    els.countLabel.textContent = `${filtered.length} ${filtered.length === 1 ? "Style" : "Styles"}`;
+  }
 
-  galleryEl.innerHTML = filtered
+  if (!filtered.length && state.hasLoadedOnce) {
+    const canSeed = Boolean(state.currentUser) && state.items.length === 0;
+    els.gallery.innerHTML = `
+      <div class="empty-state">
+        <p>${canSeed ? "Firestore ist noch leer." : "Keine passenden Styles gefunden."}</p>
+        ${
+          canSeed
+            ? `<button id="seedStarterBtn" class="btn btn-primary" type="button">4 Start-Styles anlegen</button>`
+            : ""
+        }
+      </div>`;
+    document.getElementById("seedStarterBtn")?.addEventListener("click", async () => {
+      setStatus("Lege Start-Styles an...");
+      await seedArtstyles(STARTER_ARTSTYLES);
+      setStatus("Start-Styles angelegt");
+      setTimeout(() => setStatus(""), 2500);
+    });
+    updateCompareButton();
+    return;
+  }
+
+  els.gallery.innerHTML = filtered
     .map((item) => {
       const isSelected = state.selectedIds.includes(item.id);
+      const imgs = normalizeImages(item);
       const tagsHtml = (item.tags || [])
-        .map((t) => `<span class="tag">${t}</span>`)
+        .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
         .join("");
 
       return `
-        <article class="card ${isSelected ? "selected" : ""}" data-id="${item.id}">
-          <img class="card-image" src="${getImageSrc(item)}" alt="${item.title}" loading="lazy" />
+        <article class="card ${isSelected ? "selected" : ""}" data-id="${escapeHtml(item.id)}">
+          ${renderCardMedia(item)}
           <div class="card-body">
             <div class="card-header">
-              <h2 class="card-title">${item.title}</h2>
-              <span class="genre-badge">${item.genre}</span>
+              <h2 class="card-title">${escapeHtml(item.title)}</h2>
+              <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
             </div>
-            <p class="card-notes">${item.notes || ""}</p>
+            <p class="card-notes">${escapeHtml(item.notes || "")}</p>
+            <div class="card-meta">${imgs.length} ${imgs.length === 1 ? "Ref" : "Refs"}</div>
             <div class="tags">${tagsHtml}</div>
+            <div class="card-actions">
+              <button class="filter-btn open-detail-btn" type="button">Details & Upload</button>
+              <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
+                ${isSelected ? "Im Vergleich" : "Vergleichen"}
+              </button>
+            </div>
           </div>
         </article>`;
     })
     .join("");
 
-  galleryEl.querySelectorAll(".card").forEach((card) => {
-    card.addEventListener("click", () => toggleSelection(card.dataset.id));
-  });
+  updateCompareButton();
 }
 
 function toggleSelection(id) {
@@ -109,50 +262,277 @@ function toggleSelection(id) {
 }
 
 function updateCompareButton() {
+  if (!els.compareToggleBtn) return;
   const n = state.selectedIds.length;
-  compareToggleBtn.textContent = `Vergleichen (${n}/2)`;
-  compareToggleBtn.disabled = n < 2;
+  els.compareToggleBtn.textContent = `Vergleichen (${n}/2)`;
+  els.compareToggleBtn.disabled = n < 2;
 }
 
 function openCompareModal() {
+  if (!els.compareGrid) return;
   const selected = state.selectedIds
     .map((id) => state.items.find((i) => i.id === id))
     .filter(Boolean);
 
-  compareGrid.innerHTML = selected
-    .map(
-      (item) => `
-      <div class="card" style="cursor: default;">
-        <img class="card-image" src="${getImageSrc(item)}" alt="${item.title}" />
-        <div class="card-body">
-          <div class="card-header">
-            <h3 class="card-title">${item.title}</h3>
-            <span class="genre-badge">${item.genre}</span>
+  els.compareGrid.innerHTML = selected
+    .map((item) => {
+      const imgs = normalizeImages(item);
+      return `
+        <div class="card" style="cursor: default;">
+          ${renderCardMedia(item)}
+          <div class="card-body">
+            <div class="card-header">
+              <h3 class="card-title">${escapeHtml(item.title)}</h3>
+              <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
+            </div>
+            <p class="card-notes">${escapeHtml(item.notes || "")}</p>
+            <div class="detail-strip">
+              ${imgs
+                .map(
+                  (img) =>
+                    `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
+                )
+                .join("")}
+            </div>
+            <div class="tags">
+              ${(item.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+            </div>
           </div>
-          <p class="card-notes">${item.notes || ""}</p>
-          <div class="tags">
-            ${(item.tags || []).map((t) => `<span class="tag">${t}</span>`).join("")}
-          </div>
-        </div>
-      </div>`
-    )
+        </div>`;
+    })
     .join("");
 
-  compareModal.classList.remove("hidden");
+  showModal(els.compareModal);
 }
 
-function closeCompareModal() {
-  compareModal.classList.add("hidden");
+function openDetail(id) {
+  state.activeDetailId = id;
+  renderDetail(id);
+  showModal(els.detailModal);
 }
 
-searchInputEl.addEventListener("input", (e) => {
+function renderDetail(id) {
+  const item = state.items.find((s) => s.id === id);
+  if (!item) return;
+  const imgs = normalizeImages(item);
+
+  if (els.detailTitle) els.detailTitle.textContent = item.title;
+  if (els.detailMeta) {
+    const tagsStr = (item.tags || []).join(", ");
+    els.detailMeta.textContent = `${item.genre || "Style"} · ${imgs.length} Refs${tagsStr ? ` · ${tagsStr}` : ""}`;
+  }
+  if (els.detailStrip) {
+    els.detailStrip.innerHTML = imgs.length
+      ? imgs
+          .map(
+            (img) =>
+              `<img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />`
+          )
+          .join("")
+      : `<p class="card-notes">${escapeHtml(item.notes || "Noch keine Referenzen hochgeladen.")}</p>`;
+  }
+}
+
+async function handleBatchUpload(styleId, files) {
+  if (!state.currentUser) {
+    setStatus("Bitte zuerst einloggen, um Bilder hochzuladen.");
+    showModal(els.loginModal);
+    return;
+  }
+  if (uploadingIds.has(styleId)) return;
+
+  const validFiles = Array.from(files || [])
+    .filter((f) => f.type.startsWith("image/"))
+    .slice(0, 10);
+  if (!validFiles.length) return;
+
+  uploadingIds.add(styleId);
+  try {
+    setStatus(`WebP & Upload (0/${validFiles.length})...`);
+    const uploaded = await uploadImagesToCloudinary(validFiles, (done, total) => {
+      setStatus(`Upload ${done}/${total}...`);
+    });
+    await appendStyleImages(styleId, uploaded);
+    setStatus(`${uploaded.length} Bild(er) gespeichert`);
+  } catch (err) {
+    console.error(err);
+    setStatus("Upload fehlgeschlagen");
+  } finally {
+    uploadingIds.delete(styleId);
+    setTimeout(() => setStatus(""), 3000);
+  }
+}
+
+// Events
+els.genreFilters?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-genre]");
+  if (!btn) return;
+  state.activeGenre = btn.dataset.genre;
+  renderFilters();
+  renderGallery();
+});
+
+els.searchInput?.addEventListener("input", (e) => {
   state.query = e.target.value;
   renderGallery();
 });
 
-compareToggleBtn.addEventListener("click", openCompareModal);
-closeModalBtn.addEventListener("click", closeCompareModal);
-closeModalBackdrop.addEventListener("click", closeCompareModal);
+els.gallery?.addEventListener("click", (e) => {
+  const card = e.target.closest("[data-id]");
+  if (!card) return;
+  const id = card.dataset.id;
+
+  if (e.target.closest(".compare-select-btn")) {
+    toggleSelection(id);
+    return;
+  }
+  if (e.target.closest(".open-detail-btn")) {
+    openDetail(id);
+    return;
+  }
+  toggleSelection(id);
+});
+
+els.gallery?.addEventListener("dragover", (e) => {
+  if (!state.currentUser) return;
+  const card = e.target.closest("[data-id]");
+  if (!card) return;
+  e.preventDefault();
+  card.classList.add("drag-over");
+});
+
+els.gallery?.addEventListener("dragleave", (e) => {
+  e.target.closest("[data-id]")?.classList.remove("drag-over");
+});
+
+els.gallery?.addEventListener("drop", async (e) => {
+  const card = e.target.closest("[data-id]");
+  card?.classList.remove("drag-over");
+  if (!card) return;
+  e.preventDefault();
+  await handleBatchUpload(card.dataset.id, e.dataTransfer?.files);
+});
+
+els.compareToggleBtn?.addEventListener("click", openCompareModal);
+els.closeModalBtn?.addEventListener("click", () => hideModal(els.compareModal));
+els.closeModalBackdrop?.addEventListener("click", () => hideModal(els.compareModal));
+
+els.loginOpenBtn?.addEventListener("click", () => showModal(els.loginModal));
+els.closeLoginBtn?.addEventListener("click", () => hideModal(els.loginModal));
+els.closeLoginBackdrop?.addEventListener("click", () => hideModal(els.loginModal));
+
+els.loginForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    setStatus("Logge ein...");
+    await loginAtlas(e.target.email.value.trim(), e.target.password.value);
+    e.target.reset();
+    hideModal(els.loginModal);
+    setStatus("");
+  } catch (err) {
+    console.error(err);
+    setStatus("Login fehlgeschlagen");
+  }
+});
+
+els.logoutBtn?.addEventListener("click", () => logoutAtlas());
+
+els.addStyleBtn?.addEventListener("click", () => showModal(els.addStyleModal));
+els.closeAddBtn?.addEventListener("click", () => hideModal(els.addStyleModal));
+els.closeAddBackdrop?.addEventListener("click", () => hideModal(els.addStyleModal));
+
+els.addStyleForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.currentUser) return;
+  const title = e.target.title.value.trim();
+  const genre = e.target.genre.value.trim();
+  const notes = e.target.notes?.value.trim() || "";
+  const tags = (e.target.tags?.value || "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (!title) return;
+
+  await createArtstyle({ title, genre, tags, notes });
+  e.target.reset();
+  hideModal(els.addStyleModal);
+  setStatus(`"${title}" angelegt`);
+});
+
+els.closeDetailBtn?.addEventListener("click", () => {
+  state.activeDetailId = null;
+  hideModal(els.detailModal);
+});
+els.closeDetailBackdrop?.addEventListener("click", () => {
+  state.activeDetailId = null;
+  hideModal(els.detailModal);
+});
+
+els.detailFileInput?.addEventListener("change", async (e) => {
+  if (!state.activeDetailId) return;
+  await handleBatchUpload(state.activeDetailId, e.target.files);
+  e.target.value = "";
+});
+
+els.detailDropZone?.addEventListener("dragover", (e) => {
+  if (!state.currentUser) return;
+  e.preventDefault();
+  els.detailDropZone.classList.add("drag-over");
+});
+
+els.detailDropZone?.addEventListener("dragleave", () => {
+  els.detailDropZone?.classList.remove("drag-over");
+});
+
+els.detailDropZone?.addEventListener("drop", async (e) => {
+  els.detailDropZone?.classList.remove("drag-over");
+  if (!state.activeDetailId) return;
+  e.preventDefault();
+  await handleBatchUpload(state.activeDetailId, e.dataTransfer?.files);
+});
+
+els.deleteStyleBtn?.addEventListener("click", async () => {
+  if (!state.currentUser || !state.activeDetailId) return;
+  await removeArtstyle(state.activeDetailId);
+  state.activeDetailId = null;
+  hideModal(els.detailModal);
+});
+
+document.addEventListener("click", (e) => {
+  const img = e.target.closest("img[data-full]");
+  if (!img || !els.lightboxImg) return;
+  els.lightboxImg.src = img.dataset.full;
+  showModal(els.lightboxModal);
+});
+
+els.closeLightboxBackdrop?.addEventListener("click", () => hideModal(els.lightboxModal));
+
+// Auth- & Firestore-Watcher
+watchAuth((user) => {
+  state.currentUser = user;
+  if (els.authStatus) els.authStatus.textContent = user ? user.email : "Gast";
+  els.loginOpenBtn?.classList.toggle("hidden", Boolean(user));
+  els.logoutBtn?.classList.toggle("hidden", !user);
+  els.addStyleBtn?.classList.toggle("hidden", !user);
+  els.detailDropZone?.classList.toggle("hidden", !user);
+  els.deleteStyleBtn?.classList.toggle("hidden", !user);
+  renderGallery();
+});
+
+watchArtstyles(
+  (items) => {
+    state.items = items;
+    state.hasLoadedOnce = true;
+    renderFilters();
+    renderGallery();
+    if (state.activeDetailId) renderDetail(state.activeDetailId);
+  },
+  (err) => {
+    console.error(err);
+    state.hasLoadedOnce = true;
+    setStatus("Firestore-Sync fehlgeschlagen");
+  }
+);
 
 // Service Worker für Offline & App-Updates registrieren
 if ("serviceWorker" in navigator) {

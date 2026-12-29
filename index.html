@@ -15,7 +15,11 @@
       <span class="subtitle" id="countLabel">0 Styles</span>
     </div>
     <div class="actions">
-      <button id="compareToggleBtn" class="btn btn-secondary" disabled>
+      <span class="subtitle" id="authStatus">Gast</span>
+      <button id="addStyleBtn" class="btn btn-primary hidden" type="button">+ Style</button>
+      <button id="loginOpenBtn" class="btn btn-secondary" type="button">Login</button>
+      <button id="logoutBtn" class="btn btn-secondary hidden" type="button">Logout</button>
+      <button id="compareToggleBtn" class="btn btn-secondary" type="button" disabled>
         Vergleichen (0/2)
       </button>
     </div>
@@ -32,6 +36,7 @@
       />
     </section>
 
+    <div id="statusBar" class="status-bar" aria-live="polite"></div>
     <section id="gallery" class="gallery"></section>
   </main>
 
@@ -41,13 +46,73 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2>Style-Vergleich</h2>
-        <button id="closeModalBtn" class="btn btn-secondary">Schließen</button>
+        <button id="closeModalBtn" class="btn btn-secondary" type="button">Schließen</button>
       </div>
       <div id="compareGrid" class="compare-grid"></div>
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <!-- Login-Modal -->
+  <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="closeLoginBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Login</h2>
+        <button id="closeLoginBtn" class="btn btn-secondary" type="button">Schließen</button>
+      </div>
+      <form id="loginForm" class="stack">
+        <input name="email" type="email" placeholder="E-Mail" required />
+        <input name="password" type="password" placeholder="Passwort" required />
+        <button class="btn btn-primary" type="submit">Einloggen</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Neuer Style Modal -->
+  <div id="addStyleModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="closeAddBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Neuer Artstyle</h2>
+        <button id="closeAddBtn" class="btn btn-secondary" type="button">Schließen</button>
+      </div>
+      <form id="addStyleForm" class="stack">
+        <input name="title" type="text" placeholder="Titel (z. B. Painterly Oil)" required />
+        <input name="genre" type="text" placeholder="Genre (z. B. Concept Art)" />
+        <input name="tags" type="text" placeholder="Tags (kommagetrennt)" />
+        <button class="btn btn-primary" type="submit">Anlegen</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Detail-Overlay (Scroll-Strip + Batch-Upload) -->
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="closeDetailBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="detailTitle">Style</h2>
+        <div class="actions">
+          <button id="deleteStyleBtn" class="btn btn-secondary hidden" type="button">Löschen</button>
+          <button id="closeDetailBtn" class="btn btn-secondary" type="button">Schließen</button>
+        </div>
+      </div>
+      <p id="detailMeta" class="subtitle"></p>
+      <div id="detailStrip" class="detail-strip"></div>
+      <div id="detailDropZone" class="drop-zone hidden">
+        <p>Bis zu 10 Bilder hierher ziehen oder auswählen (max. 2048px WebP)</p>
+        <input id="detailFileInput" type="file" accept="image/*" multiple />
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightboxModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="closeLightboxBackdrop"></div>
+    <div class="lightbox-inner">
+      <img id="lightboxImg" alt="Vollbild-Referenz" />
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
