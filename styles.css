@@ -359,7 +359,7 @@ body {
 
 .detail-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: 1fr;
   gap: 12px;
 }
 
@@ -393,6 +393,13 @@ body {
   touch-action: pinch-zoom;
 }
 
+.lightbox-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
 #lightboxModal {
   padding: 0;
 }
@@ -415,16 +422,5 @@ body {
   }
   .compare-grid {
     grid-template-columns: 1fr;
-  }
-  .detail-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .detail-strip img {
-    height: auto;
-    aspect-ratio: 1;
-  }
-  .detail-strip img:only-child {
-    grid-column: 1 / -1;
-    aspect-ratio: 4 / 3;
   }
 }

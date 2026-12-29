@@ -104,6 +104,7 @@ const els = {
 
   lightboxModal: document.getElementById("lightboxModal"),
   lightboxImg: document.getElementById("lightboxImg"),
+  closeLightboxBtn: document.getElementById("closeLightboxBtn"),
   closeLightboxBackdrop: document.getElementById("closeLightboxBackdrop")
 };
 
@@ -567,6 +568,7 @@ document.addEventListener("click", (e) => {
 });
 
 els.closeLightboxBackdrop?.addEventListener("click", () => hideModal(els.lightboxModal));
+els.closeLightboxBtn?.addEventListener("click", () => hideModal(els.lightboxModal));
 
 // Auth- & Firestore-Watcher
 watchAuth((user) => {
