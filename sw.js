@@ -1,4 +1,4 @@
-const CACHE_NAME = "artstyle-atlas-v2";
+const CACHE_NAME = "artstyle-atlas-v3";
 const ASSETS = [
   "./",
   "./index.html",
