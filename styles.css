@@ -81,12 +81,18 @@ body {
 }
 
 .controls {
+  position: sticky;
+  top: 72px;
+  z-index: 9;
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 
 .filter-groups {
@@ -486,6 +492,9 @@ body {
   .compare-grid {
     grid-template-columns: 1fr;
   }
+  .controls {
+    top: 56px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -512,5 +521,8 @@ body {
     flex-basis: 22px;
     width: 22px;
     height: 22px;
+  }
+  .controls {
+    top: 48px;
   }
 }
