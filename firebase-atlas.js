@@ -11,7 +11,7 @@ import {
   getFirestore,
   collection,
   doc,
-  addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   arrayUnion,
@@ -30,9 +30,9 @@ const firebaseConfig = {
   appId: "1:593068631745:web:dde87879a6758e96325640"
 };
 
-const CLOUDINARY = {
+export const CLOUDINARY = {
   cloudName: "ioycprwv",
-  uploadPreset: "artstyle-upload", // <-- hier deinen Preset-Namen eintragen
+  uploadPreset: "artstyle-upload",
   folder: "pictures"
 };
 
@@ -68,15 +68,40 @@ export function watchArtstyles(onData, onError) {
   );
 }
 
-export async function createArtstyle({ title, genre = "", tags = [] }) {
-  return addDoc(collection(db, "artstyles"), {
+export async function createArtstyle({ id, title, genre = "", tags = [], notes = "" }) {
+  const docId =
+    id ||
+    `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
+
+  await setDoc(doc(db, "artstyles", docId), {
     title: title.trim(),
     genre: genre.trim(),
     tags,
+    notes: notes.trim(),
     images: [],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
+  return docId;
+}
+
+export async function seedArtstyles(starterStyles) {
+  for (const style of starterStyles) {
+    const ref = doc(db, "artstyles", style.id);
+    await setDoc(
+      ref,
+      {
+        title: style.title,
+        genre: style.genre || "",
+        tags: style.tags || [],
+        notes: style.notes || "",
+        images: style.images || [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      },
+      { merge: true }
+    );
+  }
 }
 
 export async function appendStyleImages(styleId, newImages) {
@@ -116,7 +141,9 @@ export async function toWebpMax2k(file, maxEdge = 2048, quality = 0.84) {
 
 // Batch-Upload zu Cloudinary (ohne Git-Commit)
 export async function uploadImagesToCloudinary(files, onProgress) {
-  const cappedFiles = Array.from(files).slice(0, 10);
+  const cappedFiles = Array.from(files)
+    .filter((f) => f.type.startsWith("image/"))
+    .slice(0, 10);
   const uploaded = [];
 
   for (let i = 0; i < cappedFiles.length; i++) {
