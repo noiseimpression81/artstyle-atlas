@@ -397,7 +397,7 @@ function renderDetail(id) {
             const isSelected = state.selectedImages.some((selection) => selection.key === key);
             const atLimit = state.selectedImages.length >= MAX_COMPARE_IMAGES;
             return `
-              <div class="detail-reference">
+              <div class="detail-reference ${isSelected ? "selected" : ""}">
                 <img src="${escapeHtml(img.url)}" alt="${escapeHtml(item.title)}" data-full="${escapeHtml(img.url)}" />
                 <button
                   class="btn btn-secondary reference-select-btn"

@@ -506,6 +506,11 @@ body {
   align-self: flex-start;
 }
 
+.detail-reference.selected img {
+  outline: 3px solid var(--select);
+  outline-offset: -3px;
+}
+
 @media (max-width: 640px) {
   .topbar {
     gap: 8px;
