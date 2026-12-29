@@ -245,7 +245,6 @@ function renderGallery() {
             <p class="card-notes">${escapeHtml(item.notes || "")}</p>
             <div class="tags">${tagsHtml}</div>
             <div class="card-actions">
-              <button class="filter-btn open-detail-btn" type="button">Details & Upload</button>
               <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
                 ${isSelected ? "Selected" : "Compare"}
               </button>
@@ -412,10 +411,6 @@ els.gallery?.addEventListener("click", (e) => {
   }
   if (e.target.closest(".compare-select-btn")) {
     toggleSelection(id);
-    return;
-  }
-  if (e.target.closest(".open-detail-btn")) {
-    openDetail(id);
     return;
   }
   openDetail(id);
