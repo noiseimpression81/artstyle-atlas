@@ -130,11 +130,13 @@ body {
 }
 
 .search-open-btn svg {
-  width: 20px;
-  height: 20px;
+  display: block;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
+  stroke: var(--text);
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
 

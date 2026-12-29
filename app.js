@@ -226,15 +226,28 @@ function renderGallery() {
 
   if (!filtered.length && state.hasLoadedOnce) {
     const canSeed = isAuthenticatedUser(state.currentUser) && state.items.length === 0;
+    const hasActiveFilters =
+      state.activeGenre !== "All" || state.activeTag !== "All" || Boolean(state.query.trim());
     els.gallery.innerHTML = `
       <div class="empty-state">
         <p>${canSeed ? "Firestore is empty." : "No matching styles found."}</p>
         ${
           canSeed
             ? `<button id="seedStarterBtn" class="btn btn-primary" type="button">Add 4 starter styles</button>`
+            : hasActiveFilters
+              ? `<button id="resetFiltersBtn" class="btn btn-secondary" type="button">Reset filters</button>`
             : ""
         }
       </div>`;
+    document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
+      state.activeGenre = "All";
+      state.activeTag = "All";
+      state.query = "";
+      if (els.searchInput) els.searchInput.value = "";
+      renderFilters();
+      renderTagFilters();
+      renderGallery();
+    });
     document.getElementById("seedStarterBtn")?.addEventListener("click", async () => {
       setStatus("Adding starter styles...");
       await seedArtstyles(STARTER_ARTSTYLES);
