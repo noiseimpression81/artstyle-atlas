@@ -14,10 +14,11 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  arrayUnion,
+  deleteField,
   onSnapshot,
   query,
   orderBy,
+  runTransaction,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -35,6 +36,8 @@ export const CLOUDINARY = {
   uploadPreset: "artstyle-upload",
   folder: "pictures"
 };
+
+export const MAX_STYLE_IMAGES = 50;
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -106,9 +109,47 @@ export async function seedArtstyles(starterStyles) {
 
 export async function appendStyleImages(styleId, newImages) {
   const ref = doc(db, "artstyles", styleId);
-  await updateDoc(ref, {
-    images: arrayUnion(...newImages),
-    updatedAt: serverTimestamp()
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error("Art style not found.");
+
+    const data = snapshot.data();
+    const currentImages =
+      Array.isArray(data.images) && data.images.length ? data.images : data.image ? [data.image] : [];
+    if (currentImages.length + newImages.length > MAX_STYLE_IMAGES) {
+      throw new Error(`A style can contain at most ${MAX_STYLE_IMAGES} images.`);
+    }
+
+    transaction.update(ref, {
+      images: [...currentImages, ...newImages],
+      image: deleteField(),
+      updatedAt: serverTimestamp()
+    });
+  });
+}
+
+export async function removeStyleImage(styleId, imageIdentity) {
+  const ref = doc(db, "artstyles", styleId);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error("Art style not found.");
+
+    const data = snapshot.data();
+    const currentImages =
+      Array.isArray(data.images) && data.images.length ? [...data.images] : data.image ? [data.image] : [];
+    const imageIndex = currentImages.findIndex((storedImage) => {
+      const identity =
+        typeof storedImage === "string" ? storedImage : storedImage?.publicId || storedImage?.url;
+      return identity === imageIdentity;
+    });
+    if (imageIndex < 0) throw new Error("Image reference not found.");
+
+    currentImages.splice(imageIndex, 1);
+    transaction.update(ref, {
+      images: currentImages,
+      image: deleteField(),
+      updatedAt: serverTimestamp()
+    });
   });
 }
 
@@ -154,7 +195,7 @@ export async function toWebpMax2k(file, maxEdge = 2048, quality = 0.84) {
 export async function uploadImagesToCloudinary(files, onProgress) {
   const cappedFiles = Array.from(files)
     .filter((f) => f.type.startsWith("image/"))
-    .slice(0, 10);
+    .slice(0, MAX_STYLE_IMAGES);
   const uploaded = [];
 
   for (let i = 0; i < cappedFiles.length; i++) {

@@ -6,9 +6,11 @@ import {
   createArtstyle,
   seedArtstyles,
   appendStyleImages,
+  removeStyleImage,
   updateArtstyle,
   removeArtstyle,
-  uploadImagesToCloudinary
+  uploadImagesToCloudinary,
+  MAX_STYLE_IMAGES
 } from "./firebase-atlas.js";
 
 const STARTER_ARTSTYLES = [
@@ -274,6 +276,7 @@ function renderGallery() {
 
   els.gallery.innerHTML = filtered
     .map((item) => {
+      const imageCount = normalizeImages(item).length;
       const tagsHtml = (item.tags || [])
         .map((t) => `<span class="tag">${escapeHtml(t)}</span>`)
         .join("");
@@ -286,6 +289,7 @@ function renderGallery() {
               <h2 class="card-title">${escapeHtml(item.title)}</h2>
               <span class="genre-badge">${escapeHtml(item.genre || "Style")}</span>
             </div>
+            <div class="card-meta">${imageCount}/${MAX_STYLE_IMAGES}</div>
             <p class="card-notes">${escapeHtml(item.notes || "")}</p>
             <div class="tags">${tagsHtml}</div>
             ${
@@ -406,6 +410,11 @@ function renderDetail(id) {
                   aria-pressed="${isSelected}"
                   ${!isSelected && atLimit ? "disabled" : ""}
                 >${isSelected ? "Selected" : "Select for compare"}</button>
+                ${
+                  isAuthenticatedUser(state.currentUser)
+                    ? `<button class="btn btn-secondary reference-remove-btn" type="button" data-remove-style-image="${escapeHtml(imageIdentity)}">Remove from folder</button>`
+                    : ""
+                }
               </div>`;
           })
           .join("")
@@ -421,10 +430,20 @@ async function handleBatchUpload(styleId, files) {
   }
   if (uploadingIds.has(styleId)) return;
 
-  const validFiles = Array.from(files || [])
-    .filter((f) => f.type.startsWith("image/"))
-    .slice(0, 10);
+  const item = state.items.find((style) => style.id === styleId);
+  if (!item) return;
+  const remainingSlots = MAX_STYLE_IMAGES - normalizeImages(item).length;
+  if (remainingSlots <= 0) {
+    setStatus(`This style already has the maximum of ${MAX_STYLE_IMAGES} images.`);
+    return;
+  }
+
+  const validFiles = Array.from(files || []).filter((f) => f.type.startsWith("image/"));
   if (!validFiles.length) return;
+  if (validFiles.length > remainingSlots) {
+    setStatus(`Only ${remainingSlots} more images can be added to this style.`);
+    return;
+  }
 
   uploadingIds.add(styleId);
   try {
@@ -489,6 +508,22 @@ els.gallery?.addEventListener("click", (e) => {
 });
 
 els.detailStrip?.addEventListener("click", (e) => {
+  const removeButton = e.target.closest("[data-remove-style-image]");
+  if (removeButton) {
+    if (!isAuthenticatedUser(state.currentUser) || !state.activeDetailId) return;
+    if (!window.confirm("Remove this image from the style? The file will remain in Cloudinary.")) return;
+    removeButton.disabled = true;
+    removeStyleImage(state.activeDetailId, removeButton.dataset.removeStyleImage).then(
+      () => setStatus("Image removed from style"),
+      (err) => {
+        console.error(err);
+        setStatus("Could not remove image");
+        removeButton.disabled = false;
+      }
+    );
+    return;
+  }
+
   const button = e.target.closest("[data-select-reference]");
   if (!button || !state.activeDetailId) return;
   toggleImageSelection(state.activeDetailId, button.dataset.selectReference);
