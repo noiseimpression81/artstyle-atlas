@@ -112,6 +112,10 @@ function setStatus(msg) {
   if (els.statusBar) els.statusBar.textContent = msg;
 }
 
+function isAuthenticatedUser(user) {
+  return Boolean(user && !user.isAnonymous);
+}
+
 function showModal(el) {
   el?.classList.remove("hidden");
 }
@@ -317,6 +321,7 @@ function openCompareModal() {
 
 function openDetail(id) {
   state.activeDetailId = id;
+  els.deleteStyleBtn?.classList.toggle("hidden", !isAuthenticatedUser(state.currentUser));
   renderDetail(id);
   showModal(els.detailModal);
 }
@@ -553,7 +558,7 @@ els.detailDropZone?.addEventListener("drop", async (e) => {
 });
 
 els.deleteStyleBtn?.addEventListener("click", async () => {
-  if (!state.currentUser || !state.activeDetailId) return;
+  if (!isAuthenticatedUser(state.currentUser) || !state.activeDetailId) return;
   if (!window.confirm("Delete this style from the atlas? Its uploaded images will remain in Cloudinary.")) return;
   await removeArtstyle(state.activeDetailId);
   state.activeDetailId = null;
@@ -578,7 +583,7 @@ watchAuth((user) => {
   els.logoutBtn?.classList.toggle("hidden", !user);
   els.addStyleBtn?.classList.toggle("hidden", !user);
   els.detailDropZone?.classList.toggle("hidden", !user);
-  els.deleteStyleBtn?.classList.toggle("hidden", !user);
+  els.deleteStyleBtn?.classList.toggle("hidden", !isAuthenticatedUser(user));
   renderGallery();
 });
 
