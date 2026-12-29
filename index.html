@@ -76,6 +76,24 @@
         <h2>Neuer Artstyle</h2>
         <button id="closeAddBtn" class="btn btn-secondary" type="button">Schließen</button>
       </div>
+
+      <!-- Style bearbeiten -->
+      <div id="editStyleModal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-backdrop" id="closeEditBackdrop"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2>Artstyle bearbeiten</h2>
+            <button id="closeEditBtn" class="btn btn-secondary" type="button">Schließen</button>
+          </div>
+          <form id="editStyleForm" class="stack">
+            <input name="title" type="text" placeholder="Titel" required />
+            <input name="genre" type="text" placeholder="Genre" />
+            <textarea name="notes" placeholder="Beschreibung"></textarea>
+            <input name="tags" type="text" placeholder="Tags (kommagetrennt)" />
+            <button class="btn btn-primary" type="submit">Änderungen speichern</button>
+          </form>
+        </div>
+      </div>
       <form id="addStyleForm" class="stack">
         <input name="title" type="text" placeholder="Titel (z. B. Painterly Oil)" required />
         <input name="genre" type="text" placeholder="Genre (z. B. Concept Art)" />

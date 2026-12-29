@@ -112,6 +112,17 @@ export async function appendStyleImages(styleId, newImages) {
   });
 }
 
+export async function updateArtstyle(styleId, { title, genre = "", tags = [], notes = "" }) {
+  const ref = doc(db, "artstyles", styleId);
+  await updateDoc(ref, {
+    title: title.trim(),
+    genre: genre.trim(),
+    tags,
+    notes: notes.trim(),
+    updatedAt: serverTimestamp()
+  });
+}
+
 export async function removeArtstyle(styleId) {
   return deleteDoc(doc(db, "artstyles", styleId));
 }

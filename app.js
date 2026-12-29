@@ -6,6 +6,7 @@ import {
   createArtstyle,
   seedArtstyles,
   appendStyleImages,
+  updateArtstyle,
   removeArtstyle,
   uploadImagesToCloudinary
 } from "./firebase-atlas.js";
@@ -52,6 +53,7 @@ const state = {
   selectedIds: [],
   currentUser: null,
   activeDetailId: null,
+  activeEditId: null,
   hasLoadedOnce: false
 };
 
@@ -84,6 +86,11 @@ const els = {
   addStyleForm: document.getElementById("addStyleForm"),
   closeAddBtn: document.getElementById("closeAddBtn"),
   closeAddBackdrop: document.getElementById("closeAddBackdrop"),
+
+  editStyleModal: document.getElementById("editStyleModal"),
+  editStyleForm: document.getElementById("editStyleForm"),
+  closeEditBtn: document.getElementById("closeEditBtn"),
+  closeEditBackdrop: document.getElementById("closeEditBackdrop"),
 
   detailModal: document.getElementById("detailModal"),
   detailTitle: document.getElementById("detailTitle"),
@@ -238,6 +245,7 @@ function renderGallery() {
               <button class="filter-btn compare-select-btn ${isSelected ? "active" : ""}" type="button">
                 ${isSelected ? "Im Vergleich" : "Vergleichen"}
               </button>
+              ${state.currentUser ? `<button class="filter-btn edit-style-btn" type="button">Bearbeiten</button>` : ""}
             </div>
           </div>
         </article>`;
@@ -311,6 +319,19 @@ function openDetail(id) {
   showModal(els.detailModal);
 }
 
+function openEdit(id) {
+  if (!state.currentUser) return;
+  const item = state.items.find((style) => style.id === id);
+  if (!item || !els.editStyleForm) return;
+
+  state.activeEditId = id;
+  els.editStyleForm.title.value = item.title || "";
+  els.editStyleForm.genre.value = item.genre || "";
+  els.editStyleForm.notes.value = item.notes || "";
+  els.editStyleForm.tags.value = (item.tags || []).join(", ");
+  showModal(els.editStyleModal);
+}
+
 function renderDetail(id) {
   const item = state.items.find((s) => s.id === id);
   if (!item) return;
@@ -382,6 +403,10 @@ els.gallery?.addEventListener("click", (e) => {
   if (!card) return;
   const id = card.dataset.id;
 
+  if (e.target.closest(".edit-style-btn")) {
+    openEdit(id);
+    return;
+  }
   if (e.target.closest(".compare-select-btn")) {
     toggleSelection(id);
     return;
@@ -457,6 +482,40 @@ els.addStyleForm?.addEventListener("submit", async (e) => {
   e.target.reset();
   hideModal(els.addStyleModal);
   setStatus(`"${title}" angelegt`);
+});
+
+els.closeEditBtn?.addEventListener("click", () => {
+  state.activeEditId = null;
+  hideModal(els.editStyleModal);
+});
+els.closeEditBackdrop?.addEventListener("click", () => {
+  state.activeEditId = null;
+  hideModal(els.editStyleModal);
+});
+
+els.editStyleForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.currentUser || !state.activeEditId) return;
+
+  const title = e.target.title.value.trim();
+  if (!title) return;
+  const genre = e.target.genre.value.trim();
+  const notes = e.target.notes.value.trim();
+  const tags = e.target.tags.value
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+
+  try {
+    setStatus("Speichere Änderungen...");
+    await updateArtstyle(state.activeEditId, { title, genre, tags, notes });
+    hideModal(els.editStyleModal);
+    state.activeEditId = null;
+    setStatus(`"${title}" aktualisiert`);
+  } catch (err) {
+    console.error(err);
+    setStatus("Änderungen konnten nicht gespeichert werden");
+  }
 });
 
 els.closeDetailBtn?.addEventListener("click", () => {
