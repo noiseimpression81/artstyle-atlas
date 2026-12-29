@@ -65,6 +65,11 @@ const els = {
   genreFilters: document.getElementById("genreFilters"),
   tagFilters: document.getElementById("tagFilters"),
   searchInput: document.getElementById("searchInput"),
+  searchOpenBtn: document.getElementById("searchOpenBtn"),
+  searchModal: document.getElementById("searchModal"),
+  searchForm: document.getElementById("searchForm"),
+  closeSearchBtn: document.getElementById("closeSearchBtn"),
+  closeSearchBackdrop: document.getElementById("closeSearchBackdrop"),
   statusBar: document.getElementById("statusBar"),
 
   loginOpenBtn: document.getElementById("loginOpenBtn"),
@@ -416,8 +421,19 @@ els.tagFilters?.addEventListener("click", (e) => {
   renderGallery();
 });
 
-els.searchInput?.addEventListener("input", (e) => {
-  state.query = e.target.value;
+els.searchOpenBtn?.addEventListener("click", () => {
+  if (els.searchInput) els.searchInput.value = state.query;
+  showModal(els.searchModal);
+  els.searchInput?.focus();
+});
+
+els.closeSearchBtn?.addEventListener("click", () => hideModal(els.searchModal));
+els.closeSearchBackdrop?.addEventListener("click", () => hideModal(els.searchModal));
+
+els.searchForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  state.query = els.searchInput?.value || "";
+  hideModal(els.searchModal);
   renderGallery();
 });
 

@@ -105,7 +105,7 @@ body {
   font-weight: 500;
 }
 
-.search-input {
+.search-modal-input {
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
@@ -116,8 +116,30 @@ body {
   outline: none;
 }
 
-.search-input:focus {
+.search-modal-input:focus {
   border-color: var(--muted);
+}
+
+.search-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+}
+
+.search-open-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.search-modal-content {
+  max-width: 440px;
 }
 
 .gallery {
@@ -423,9 +445,6 @@ body {
   }
   .container {
     padding: 16px;
-  }
-  .search-input {
-    width: 100%;
   }
   .compare-grid {
     grid-template-columns: 1fr;
