@@ -140,19 +140,28 @@ function openEntryModal(item = null) {
       tags: fields.namedItem("tags").value.split(",").map((tag) => tag.trim()).filter(Boolean)
     };
     if (!payload.title) return;
+    if (!isSignedIn(state.currentUser)) {
+      setStatus("Please sign in to create an Art Bible entry.");
+      return;
+    }
 
+    const submitButton = event.currentTarget.querySelector('[type="submit"]');
+    submitButton.disabled = true;
     try {
       if (editing) {
+        setStatus("Saving Art Bible entry...");
         await updateArtBibleItem(existing.id, payload);
         setStatus(`"${payload.title}" updated`);
       } else {
+        setStatus("Creating Art Bible entry...");
         await createArtBibleItem(payload);
         setStatus(`"${payload.title}" created`);
       }
       modal.remove();
     } catch (error) {
       console.error(error);
-      setStatus(editing ? "Could not save changes" : "Could not create entry");
+      setStatus(error?.message || (editing ? "Could not save changes" : "Could not create entry"));
+      submitButton.disabled = false;
     }
   });
 }
