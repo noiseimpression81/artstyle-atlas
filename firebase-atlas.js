@@ -72,7 +72,7 @@ export function watchArtstyles(onData, onError) {
 }
 
 export function watchArtBible(onData, onError) {
-  const q = query(collection(db, "artbible"), orderBy("updatedAt", "desc"));
+  const q = query(collection(db, "artbible"));
   return onSnapshot(
     q,
     (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),

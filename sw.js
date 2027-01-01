@@ -1,10 +1,10 @@
-const CACHE_NAME = "artstyle-atlas-v16";
+const CACHE_NAME = "artstyle-atlas-v17";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=16",
-  "./app.js?v=16",
-  "./art-bible.js?v=16",
+  "./styles.css?v=17",
+  "./app.js?v=17",
+  "./art-bible.js?v=17",
   "./firebase-atlas.js",
   "./data.js",
   "./manifest.json",

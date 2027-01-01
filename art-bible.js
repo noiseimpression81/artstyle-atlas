@@ -299,7 +299,11 @@ watchArtBible(
   },
   (error) => {
     console.error(error);
-    setStatus("Art Bible sync failed");
+    setStatus(
+      error?.code === "permission-denied"
+        ? 'Art Bible sync blocked: Firestore rule for "artbible" is missing.'
+        : `Art Bible sync failed${error?.code ? ` (${error.code})` : ""}`
+    );
   }
 );
 
