@@ -12,6 +12,7 @@ import {
   uploadImagesToCloudinary,
   MAX_STYLE_IMAGES
 } from "./firebase-atlas.js";
+import { setArtBibleQuery } from "./art-bible.js";
 
 const STARTER_ARTSTYLES = [
   {
@@ -52,6 +53,7 @@ const MAX_COMPARE_IMAGES = 10;
 
 const state = {
   items: [],
+  activeView: "artstyles",
   activeGenre: "All",
   activeTag: "All",
   query: "",
@@ -65,6 +67,8 @@ const state = {
 const uploadingIds = new Set();
 
 const els = {
+  viewNav: document.querySelector(".view-nav"),
+  artBibleRoot: document.getElementById("artBibleRoot"),
   gallery: document.getElementById("gallery"),
   genreFilters: document.getElementById("genreFilters"),
   tagFilters: document.getElementById("tagFilters"),
@@ -465,6 +469,30 @@ async function handleBatchUpload(styleId, files) {
 }
 
 // Events
+els.viewNav?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-view]");
+  if (!button) return;
+
+  state.activeView = button.dataset.view;
+  els.viewNav.querySelectorAll("[data-view]").forEach((navButton) => {
+    navButton.classList.toggle("active", navButton === button);
+  });
+
+  const isArtBible = state.activeView === "artbible";
+  els.gallery?.classList.toggle("hidden", isArtBible);
+  els.artBibleRoot?.classList.toggle("hidden", !isArtBible);
+  els.genreFilters?.parentElement?.classList.toggle("hidden", isArtBible);
+  document.querySelector(".controls")?.classList.toggle("hidden", isArtBible);
+
+  history.replaceState(null, "", isArtBible ? "#art-bible" : "#artstyle-atlas");
+
+  if (isArtBible) {
+    els.searchInput.value = state.query;
+  } else {
+    renderGallery();
+  }
+});
+
 els.genreFilters?.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-genre]");
   if (!btn) return;
@@ -494,10 +522,15 @@ els.searchForm?.addEventListener("submit", (e) => {
   e.preventDefault();
   state.query = els.searchInput?.value || "";
   hideModal(els.searchModal);
-  renderGallery();
+  if (state.activeView === "artbible") {
+    setArtBibleQuery(state.query);
+  } else {
+    renderGallery();
+  }
 });
 
 els.gallery?.addEventListener("click", (e) => {
+  if (state.activeView !== "artstyles") return;
   const card = e.target.closest("[data-id]");
   if (!card) return;
   const id = card.dataset.id;
@@ -754,3 +787,7 @@ renderFilters();
 renderTagFilters();
 renderGallery();
 updateCompareButton();
+
+if (window.location.hash === "#art-bible") {
+  els.viewNav?.querySelector('[data-view="artbible"]')?.click();
+}

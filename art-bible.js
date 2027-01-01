@@ -1,0 +1,296 @@
+import {
+  watchArtBible,
+  watchAuth,
+  createArtBibleItem,
+  updateArtBibleItem,
+  removeArtBibleItem,
+  appendArtBibleImages,
+  removeArtBibleImage,
+  uploadImagesToCloudinary,
+  MAX_STYLE_IMAGES
+} from "./firebase-atlas.js";
+
+const state = {
+  items: [],
+  activeCategory: "All",
+  query: "",
+  currentUser: null,
+  activeItemId: null,
+  activeEditId: null
+};
+
+const els = {
+  root: document.getElementById("artBibleRoot"),
+  statusBar: document.getElementById("statusBar"),
+  gallery: document.getElementById("gallery")
+};
+
+function escapeHtml(value = "") {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function isSignedIn(user) {
+  return Boolean(user && !user.isAnonymous);
+}
+
+function normalizeImages(item) {
+  if (Array.isArray(item.images) && item.images.length) {
+    return item.images.map((image) => typeof image === "string" ? { url: image } : image);
+  }
+  return [];
+}
+
+function setStatus(message) {
+  if (els.statusBar) els.statusBar.textContent = message;
+}
+
+export function setArtBibleQuery(query) {
+  state.query = query;
+  render();
+}
+
+function render() {
+  if (!els.root) return;
+
+  const categories = ["All", "Composition", "Lighting", "Color"];
+  const query = state.query.trim().toLowerCase();
+  const filtered = state.items.filter((item) => {
+    const categoryMatch = state.activeCategory === "All" || item.category === state.activeCategory;
+    const haystack = [item.title, item.category, item.notes, ...(item.tags || [])].join(" ").toLowerCase();
+    return categoryMatch && (!query || haystack.includes(query));
+  });
+
+  els.root.innerHTML = `
+    <div class="art-bible-toolbar">
+      <div class="art-bible-filters" aria-label="Art Bible categories">
+        ${categories.map((category) => `
+          <button class="filter-btn ${state.activeCategory === category ? "active" : ""}"
+            type="button" data-bible-category="${category}">
+            ${category}
+          </button>
+        `).join("")}
+      </div>
+      ${isSignedIn(state.currentUser)
+        ? '<button id="addBibleItemBtn" class="btn btn-primary" type="button">+ Entry</button>'
+        : ""}
+    </div>
+    ${filtered.length
+      ? `<div class="art-bible-gallery">
+          ${filtered.map((item) => {
+            const images = normalizeImages(item);
+            const firstImage = images[0];
+            return `
+              <article class="art-bible-card" data-bible-id="${escapeHtml(item.id)}">
+                ${firstImage
+                  ? `<img src="${escapeHtml(firstImage.url)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+                  : `<div class="art-bible-placeholder">${escapeHtml(item.title)}</div>`}
+                <div class="art-bible-card-body">
+                  <div>
+                    <span class="genre-badge">${escapeHtml(item.category || "Entry")}</span>
+                    <h2>${escapeHtml(item.title)}</h2>
+                  </div>
+                  <p>${escapeHtml(item.notes || "")}</p>
+                  <span class="art-bible-count">${images.length}/${MAX_STYLE_IMAGES} images</span>
+                </div>
+              </article>`;
+          }).join("")}
+        </div>`
+      : `<div class="empty-state"><p>No Art Bible entries found.</p></div>`}
+  `;
+}
+
+function openEntryModal(item = null) {
+  const editing = Boolean(item);
+  const existing = editing ? item : null;
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.innerHTML = `
+    <div class="modal-backdrop" data-bible-close="entry"></div>
+    <div class="modal-content art-bible-modal">
+      <div class="modal-header">
+        <h2>${editing ? "Edit Art Bible Entry" : "New Art Bible Entry"}</h2>
+        <button class="btn btn-secondary" type="button" data-bible-close="entry">Close</button>
+      </div>
+      <form id="bibleEntryForm" class="stack">
+        <input name="title" type="text" placeholder="Title" value="${escapeHtml(existing?.title || "")}" required />
+        <select name="category" class="bible-select" required>
+          ${["Composition", "Lighting", "Color"].map((category) =>
+            `<option ${existing?.category === category ? "selected" : ""}>${category}</option>`
+          ).join("")}
+        </select>
+        <textarea name="notes" placeholder="Notes or explanation">${escapeHtml(existing?.notes || "")}</textarea>
+        <input name="tags" type="text" placeholder="Tags (comma-separated)" value="${escapeHtml((existing?.tags || []).join(", "))}" />
+        <button class="btn btn-primary" type="submit">${editing ? "Save changes" : "Create"}</button>
+      </form>
+    </div>`;
+  document.body.appendChild(modal);
+
+  modal.querySelectorAll("[data-bible-close]").forEach((button) => {
+    button.addEventListener("click", () => modal.remove());
+  });
+
+  modal.querySelector("#bibleEntryForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const fields = event.currentTarget.elements;
+    const payload = {
+      title: fields.namedItem("title").value.trim(),
+      category: fields.namedItem("category").value,
+      notes: fields.namedItem("notes").value.trim(),
+      tags: fields.namedItem("tags").value.split(",").map((tag) => tag.trim()).filter(Boolean)
+    };
+    if (!payload.title) return;
+
+    try {
+      if (editing) {
+        await updateArtBibleItem(existing.id, payload);
+        setStatus(`"${payload.title}" updated`);
+      } else {
+        await createArtBibleItem(payload);
+        setStatus(`"${payload.title}" created`);
+      }
+      modal.remove();
+    } catch (error) {
+      console.error(error);
+      setStatus(editing ? "Could not save changes" : "Could not create entry");
+    }
+  });
+}
+
+function openDetail(item) {
+  state.activeItemId = item.id;
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.innerHTML = `
+    <div class="modal-backdrop" data-bible-close="detail"></div>
+    <div class="modal-content art-bible-detail">
+      <div class="modal-header art-bible-detail-header">
+        <div>
+          <span class="genre-badge">${escapeHtml(item.category)}</span>
+          <h2>${escapeHtml(item.title)}</h2>
+        </div>
+        <div class="modal-header-actions">
+          ${isSignedIn(state.currentUser)
+            ? `<button class="btn btn-secondary" type="button" data-bible-edit="${escapeHtml(item.id)}">Edit</button>
+               <button class="btn btn-secondary" type="button" data-bible-delete="${escapeHtml(item.id)}">Delete</button>`
+            : ""}
+          <button class="btn btn-secondary" type="button" data-bible-close="detail">Close</button>
+        </div>
+      </div>
+      ${item.notes ? `<p class="art-bible-detail-notes">${escapeHtml(item.notes)}</p>` : ""}
+      ${isSignedIn(state.currentUser)
+        ? `<div class="bible-upload">
+             <p>Up to ${MAX_STYLE_IMAGES} images per entry.</p>
+             <input type="file" accept="image/*" multiple data-bible-upload />
+           </div>`
+        : ""}
+      <div class="art-bible-detail-grid">
+        ${normalizeImages(item).map((image) => `
+          <figure>
+            <img src="${escapeHtml(image.url)}" alt="${escapeHtml(item.title)}" data-bible-full="${escapeHtml(image.url)}" />
+            ${isSignedIn(state.currentUser)
+              ? `<button class="btn btn-secondary" type="button" data-bible-remove-image="${escapeHtml(image.publicId || image.url)}">Remove image</button>`
+              : ""}
+          </figure>
+        `).join("") || '<p class="card-notes">No images uploaded yet.</p>'}
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  modal.querySelectorAll("[data-bible-close]").forEach((button) => {
+    button.addEventListener("click", () => modal.remove());
+  });
+
+  modal.querySelector("[data-bible-edit]")?.addEventListener("click", () => {
+    modal.remove();
+    openEntryModal(item);
+  });
+
+  modal.querySelector("[data-bible-delete]")?.addEventListener("click", async () => {
+    if (!window.confirm("Delete this Art Bible entry?")) return;
+    await removeArtBibleItem(item.id);
+    modal.remove();
+  });
+
+  modal.querySelector("[data-bible-upload]")?.addEventListener("change", async (event) => {
+    const remaining = MAX_STYLE_IMAGES - normalizeImages(item).length;
+    const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith("image/"));
+    if (!files.length || remaining <= 0) return;
+    if (files.length > remaining) {
+      setStatus(`Only ${remaining} more images can be added.`);
+      return;
+    }
+
+    try {
+      setStatus("Uploading Art Bible images...");
+      const uploaded = await uploadImagesToCloudinary(files, (done, total) => {
+        setStatus(`Upload ${done}/${total}...`);
+      });
+      await appendArtBibleImages(item.id, uploaded);
+      modal.remove();
+      setStatus(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} saved`);
+    } catch (error) {
+      console.error(error);
+      setStatus("Upload failed");
+    }
+  });
+
+  modal.querySelectorAll("[data-bible-remove-image]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      await removeArtBibleImage(item.id, button.dataset.bibleRemoveImage);
+      modal.remove();
+    });
+  });
+
+  modal.querySelectorAll("[data-bible-full]").forEach((image) => {
+    image.addEventListener("click", () => {
+      const lightbox = document.getElementById("lightboxModal");
+      const lightboxImage = document.getElementById("lightboxImg");
+      if (lightbox && lightboxImage) {
+        lightboxImage.src = image.dataset.bibleFull;
+        lightbox.classList.remove("hidden");
+      }
+    });
+  });
+}
+
+els.root?.addEventListener("click", (event) => {
+  const categoryButton = event.target.closest("[data-bible-category]");
+  if (categoryButton) {
+    state.activeCategory = categoryButton.dataset.bibleCategory;
+    render();
+    return;
+  }
+
+  if (event.target.closest("#addBibleItemBtn")) {
+    openEntryModal();
+    return;
+  }
+
+  const card = event.target.closest("[data-bible-id]");
+  if (card) {
+    const item = state.items.find((candidate) => candidate.id === card.dataset.bibleId);
+    if (item) openDetail(item);
+  }
+});
+
+watchAuth((user) => {
+  state.currentUser = user;
+  render();
+});
+
+watchArtBible(
+  (items) => {
+    state.items = items;
+    render();
+  },
+  (error) => {
+    console.error(error);
+    setStatus("Art Bible sync failed");
+  }
+);
+
+render();

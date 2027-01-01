@@ -71,6 +71,84 @@ export function watchArtstyles(onData, onError) {
   );
 }
 
+export function watchArtBible(onData, onError) {
+  const q = query(collection(db, "artbible"), orderBy("updatedAt", "desc"));
+  return onSnapshot(
+    q,
+    (snap) => onData(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    onError
+  );
+}
+
+export async function createArtBibleItem({ title, category, tags = [], notes = "" }) {
+  const docId = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString(36)}`;
+  await setDoc(doc(db, "artbible", docId), {
+    title: title.trim(),
+    category,
+    tags,
+    notes: notes.trim(),
+    images: [],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  return docId;
+}
+
+export async function updateArtBibleItem(itemId, { title, category, tags = [], notes = "" }) {
+  await updateDoc(doc(db, "artbible", itemId), {
+    title: title.trim(),
+    category,
+    tags,
+    notes: notes.trim(),
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function removeArtBibleItem(itemId) {
+  return deleteDoc(doc(db, "artbible", itemId));
+}
+
+export async function appendArtBibleImages(itemId, newImages) {
+  const ref = doc(db, "artbible", itemId);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error("Art Bible entry not found.");
+
+    const data = snapshot.data();
+    const currentImages = Array.isArray(data.images) ? [...data.images] : [];
+    if (currentImages.length + newImages.length > MAX_STYLE_IMAGES) {
+      throw new Error(`An entry can contain at most ${MAX_STYLE_IMAGES} images.`);
+    }
+
+    transaction.update(ref, {
+      images: [...currentImages, ...newImages],
+      updatedAt: serverTimestamp()
+    });
+  });
+}
+
+export async function removeArtBibleImage(itemId, imageIdentity) {
+  const ref = doc(db, "artbible", itemId);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw new Error("Art Bible entry not found.");
+
+    const data = snapshot.data();
+    const currentImages = Array.isArray(data.images) ? [...data.images] : [];
+    const imageIndex = currentImages.findIndex((storedImage) => {
+      const identity = typeof storedImage === "string" ? storedImage : storedImage?.publicId || storedImage?.url;
+      return identity === imageIdentity;
+    });
+    if (imageIndex < 0) throw new Error("Image reference not found.");
+
+    currentImages.splice(imageIndex, 1);
+    transaction.update(ref, {
+      images: currentImages,
+      updatedAt: serverTimestamp()
+    });
+  });
+}
+
 export async function createArtstyle({ id, title, genre = "", tags = [], notes = "" }) {
   const docId =
     id ||
