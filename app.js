@@ -12,7 +12,7 @@ import {
   uploadImagesToCloudinary,
   MAX_STYLE_IMAGES
 } from "./firebase-atlas.js";
-import { setArtBibleQuery } from "./art-bible.js";
+import { openArtBibleEntryModal, setArtBibleQuery } from "./art-bible.js";
 
 const STARTER_ARTSTYLES = [
   {
@@ -483,6 +483,9 @@ els.viewNav?.addEventListener("click", (event) => {
   els.artBibleRoot?.classList.toggle("hidden", !isArtBible);
   els.genreFilters?.parentElement?.classList.toggle("hidden", isArtBible);
   document.querySelector(".controls")?.classList.toggle("hidden", isArtBible);
+  if (els.addStyleBtn) {
+    els.addStyleBtn.textContent = isArtBible ? "+ Entry" : "+ Style";
+  }
 
   history.replaceState(null, "", isArtBible ? "#art-bible" : "#artstyle-atlas");
 
@@ -625,7 +628,13 @@ els.loginForm?.addEventListener("submit", async (e) => {
 
 els.logoutBtn?.addEventListener("click", () => logoutAtlas());
 
-els.addStyleBtn?.addEventListener("click", () => showModal(els.addStyleModal));
+els.addStyleBtn?.addEventListener("click", () => {
+  if (state.activeView === "artbible") {
+    openArtBibleEntryModal();
+  } else {
+    showModal(els.addStyleModal);
+  }
+});
 els.closeAddBtn?.addEventListener("click", () => hideModal(els.addStyleModal));
 els.closeAddBackdrop?.addEventListener("click", () => hideModal(els.addStyleModal));
 

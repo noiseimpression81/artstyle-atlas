@@ -74,9 +74,6 @@ function render() {
           </button>
         `).join("")}
       </div>
-      ${isSignedIn(state.currentUser)
-        ? '<button id="addBibleItemBtn" class="btn btn-primary" type="button">+ Entry</button>'
-        : ""}
     </div>
     ${filtered.length
       ? `<div class="art-bible-gallery">
@@ -158,6 +155,10 @@ function openEntryModal(item = null) {
       setStatus(editing ? "Could not save changes" : "Could not create entry");
     }
   });
+}
+
+export function openArtBibleEntryModal() {
+  openEntryModal();
 }
 
 function openDetail(item) {
