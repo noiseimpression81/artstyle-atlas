@@ -603,6 +603,12 @@ body {
   transform: translateY(-2px);
 }
 
+.art-bible-card.drag-over {
+  outline: 2px dashed var(--select);
+  outline-offset: -4px;
+  background: var(--surface-hover);
+}
+
 .art-bible-card > img,
 .art-bible-placeholder {
   width: 100%;

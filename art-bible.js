@@ -19,6 +19,8 @@ const state = {
   activeEditId: null
 };
 
+const uploadingIds = new Set();
+
 const els = {
   root: document.getElementById("artBibleRoot"),
   statusBar: document.getElementById("statusBar"),
@@ -46,6 +48,44 @@ function normalizeImages(item) {
 
 function setStatus(message) {
   if (els.statusBar) els.statusBar.textContent = message;
+}
+
+async function handleImageUpload(itemId, files) {
+  if (!isSignedIn(state.currentUser)) {
+    setStatus("Please sign in to upload images.");
+    return;
+  }
+  if (uploadingIds.has(itemId)) return;
+
+  const item = state.items.find((candidate) => candidate.id === itemId);
+  if (!item) return;
+
+  const validFiles = Array.from(files || []).filter((file) => file.type.startsWith("image/"));
+  const remaining = MAX_STYLE_IMAGES - normalizeImages(item).length;
+  if (!validFiles.length) return;
+  if (remaining <= 0) {
+    setStatus(`This entry already has the maximum of ${MAX_STYLE_IMAGES} images.`);
+    return;
+  }
+  if (validFiles.length > remaining) {
+    setStatus(`Only ${remaining} more images can be added.`);
+    return;
+  }
+
+  uploadingIds.add(itemId);
+  try {
+    setStatus(`Converting to WebP and uploading (0/${validFiles.length})...`);
+    const uploaded = await uploadImagesToCloudinary(validFiles, (done, total) => {
+      setStatus(`Upload ${done}/${total}...`);
+    });
+    await appendArtBibleImages(itemId, uploaded);
+    setStatus(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} saved`);
+  } catch (error) {
+    console.error(error);
+    setStatus("Upload failed");
+  } finally {
+    uploadingIds.delete(itemId);
+  }
 }
 
 export function setArtBibleQuery(query) {
@@ -226,26 +266,8 @@ function openDetail(item) {
   });
 
   modal.querySelector("[data-bible-upload]")?.addEventListener("change", async (event) => {
-    const remaining = MAX_STYLE_IMAGES - normalizeImages(item).length;
-    const files = Array.from(event.target.files || []).filter((file) => file.type.startsWith("image/"));
-    if (!files.length || remaining <= 0) return;
-    if (files.length > remaining) {
-      setStatus(`Only ${remaining} more images can be added.`);
-      return;
-    }
-
-    try {
-      setStatus("Uploading Art Bible images...");
-      const uploaded = await uploadImagesToCloudinary(files, (done, total) => {
-        setStatus(`Upload ${done}/${total}...`);
-      });
-      await appendArtBibleImages(item.id, uploaded);
-      modal.remove();
-      setStatus(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} saved`);
-    } catch (error) {
-      console.error(error);
-      setStatus("Upload failed");
-    }
+    await handleImageUpload(item.id, event.target.files);
+    event.target.value = "";
   });
 
   modal.querySelectorAll("[data-bible-remove-image]").forEach((button) => {
@@ -285,6 +307,29 @@ els.root?.addEventListener("click", (event) => {
     const item = state.items.find((candidate) => candidate.id === card.dataset.bibleId);
     if (item) openDetail(item);
   }
+});
+
+els.root?.addEventListener("dragover", (event) => {
+  if (!isSignedIn(state.currentUser)) return;
+  const card = event.target.closest("[data-bible-id]");
+  if (!card || !event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  card.classList.add("drag-over");
+});
+
+els.root?.addEventListener("dragleave", (event) => {
+  const card = event.target.closest("[data-bible-id]");
+  if (card && !card.contains(event.relatedTarget)) {
+    card.classList.remove("drag-over");
+  }
+});
+
+els.root?.addEventListener("drop", async (event) => {
+  const card = event.target.closest("[data-bible-id]");
+  card?.classList.remove("drag-over");
+  if (!card) return;
+  event.preventDefault();
+  await handleImageUpload(card.dataset.bibleId, event.dataTransfer?.files);
 });
 
 watchAuth((user) => {
